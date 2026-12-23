@@ -1,1457 +1,1918 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CampusCompass — Campus Navigator & Mentor Finder</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            200: '#c7d2fe',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
-                            900: '#312e81',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Custom scrollbar for clean UI */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusCompass — Navigate Campus & Find Mentors</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Smooth custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
 
-        /* Animated walking path dashed line */
-        @keyframes dash {
-            to {
-                stroke-dashoffset: -24;
-            }
-        }
-        .animate-path {
-            stroke-dasharray: 8 4;
-            animation: dash 0.8s linear infinite;
-        }
+    /* Animated dashed route path on SVG map */
+    @keyframes dashMove {
+      to {
+        stroke-dashoffset: -36;
+      }
+    }
+    .route-path-animated {
+      stroke-dasharray: 10 8;
+      animation: dashMove 1.1s linear infinite;
+    }
 
-        /* Pulse animation for active pin */
-        @keyframes pinPulse {
-            0%, 100% { transform: scale(1); opacity: 0.7; }
-            50% { transform: scale(1.65); opacity: 0; }
-        }
-        .pin-pulse {
-            transform-origin: center;
-            animation: pinPulse 1.8s ease-out infinite;
-        }
+    /* Subtle pulse for active destination pin */
+    @keyframes pinPulse {
+      0%, 100% { transform: scale(1); opacity: 0.7; }
+      50% { transform: scale(1.8); opacity: 0; }
+    }
+    .pin-pulse {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: pinPulse 1.8s ease-out infinite;
+    }
 
-        /* Hide scrollbar for horizontal chip scroll on mobile */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
+    /* Building hover & selection transitions */
+    .map-building {
+      cursor: pointer;
+      transition: filter 0.2s ease, transform 0.2s ease, opacity 0.25s ease;
+    }
+    .map-building:hover {
+      filter: brightness(1.06) drop-shadow(0 6px 10px rgba(49, 46, 129, 0.22));
+    }
+    .map-building.dimmed {
+      opacity: 0.28;
+    }
 
-        /* Map container subtle grid background */
-        .map-grid-bg {
-            background-color: #f8fafc;
-            background-image: 
-                radial-gradient(#cbd5e1 1px, transparent 1px);
-            background-size: 24px 24px;
-        }
-    </style>
+    /* Hide scrollbar for pill strips on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Modal fade/scale */
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-animate {
+      animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-900 font-sans antialiased overflow-hidden h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-800">
 
-    <!-- ==================== TOP NAVIGATION BAR ==================== -->
-    <header class="bg-white border-b border-slate-200 z-30 shrink-0">
-        <div class="max-w-screen-2xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-            <!-- Brand Logo -->
-            <div class="flex items-center gap-2.5 cursor-pointer shrink-0" onclick="switchTab('map')">
-                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
-                    <i data-lucide="compass" class="w-5 h-5"></i>
-                </div>
-                <div class="hidden sm:block">
-                    <h1 class="font-bold text-slate-900 text-base leading-tight tracking-tight">CampusCompass</h1>
-                    <p class="text-[11px] font-medium text-slate-500">Navigate & Connect</p>
-                </div>
+  <!-- Toast Notification Container (No alert() used anywhere) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between gap-3 h-16">
+        <!-- Logo & Campus Status -->
+        <div class="flex items-center gap-3 shrink-0">
+          <button onclick="switchTab('map')" class="flex items-center gap-2.5 group focus:outline-none">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-white flex items-center justify-center shadow-md shadow-indigo-200 group-hover:scale-105 transition">
+              <!-- Compass SVG -->
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" fill-opacity="0.25"></polygon>
+              </svg>
             </div>
-
-            <!-- Global Search Bar -->
-            <div class="flex-1 max-w-xl relative">
-                <div class="relative flex items-center">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"></i>
-                    <input 
-                        id="globalSearchInput"
-                        type="text" 
-                        placeholder="Search buildings, labs, cafés, or mentors..." 
-                        class="w-full pl-10 pr-9 py-2 bg-slate-100 hover:bg-slate-200/70 focus:bg-white border border-transparent focus:border-indigo-500 rounded-xl text-sm transition-all outline-none"
-                        oninput="handleGlobalSearch(this.value)"
-                        onfocus="handleGlobalSearch(this.value)"
-                    >
-                    <button 
-                        id="clearSearchBtn"
-                        onclick="clearGlobalSearch()" 
-                        class="hidden absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 rounded-lg"
-                    >
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-                <!-- Global Search Dropdown Results -->
-                <div id="globalSearchResults" class="hidden absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden z-50 max-h-96 overflow-y-auto">
-                    <!-- Populated via JS -->
-                </div>
+            <div class="text-left leading-tight">
+              <span class="block text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Campus<span class="text-indigo-600">Compass</span></span>
+              <span class="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                Campus Open · Live Directory
+              </span>
             </div>
-
-            <!-- Desktop Navigation Tabs -->
-            <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
-                <button onclick="switchTab('map')" data-tab="map" class="nav-tab flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all bg-white text-indigo-700 shadow-sm">
-                    <i data-lucide="map" class="w-4 h-4"></i>
-                    <span>Campus Map</span>
-                </button>
-                <button onclick="switchTab('mentors')" data-tab="mentors" class="nav-tab flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
-                    <i data-lucide="users" class="w-4 h-4"></i>
-                    <span>Mentors</span>
-                </button>
-                <button onclick="switchTab('saved')" data-tab="saved" class="nav-tab flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900 relative">
-                    <i data-lucide="bookmark-check" class="w-4 h-4"></i>
-                    <span>Saved & Schedule</span>
-                    <span id="savedBadgeDesktop" class="hidden ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-indigo-600 text-white rounded-full">0</span>
-                </button>
-            </nav>
-
-            <!-- User Profile Chip -->
-            <div class="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200 shrink-0">
-                <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center border border-indigo-200">
-                    AK
-                </div>
-            </div>
+          </button>
         </div>
-    </header>
 
-    <!-- ==================== MAIN CONTENT AREA ==================== -->
-    <main class="flex-1 overflow-hidden relative flex flex-col">
-
-        <!-- ================= VIEW 1: INTERACTIVE CAMPUS MAP ================= -->
-        <section id="view-map" class="flex-1 flex flex-col md:flex-row h-full overflow-hidden">
-            
-            <!-- Left Sidebar: Locations & Starting Point -->
-            <aside class="w-full md:w-80 lg:w-96 bg-white border-r border-slate-200 flex flex-col h-1/2 md:h-full order-2 md:order-1 shrink-0 z-10">
-                <!-- Starting Point Selector & Quick Filters -->
-                <div class="p-3.5 border-b border-slate-100 space-y-3 shrink-0">
-                    <div class="flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200/80">
-                        <div class="flex items-center gap-2 text-xs font-medium text-slate-600 shrink-0">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-100 ml-1"></span>
-                            <span>Start:</span>
-                        </div>
-                        <select id="startLocationSelect" onchange="updateStartLocation(this.value)" class="flex-1 bg-transparent text-xs font-semibold text-slate-800 outline-none cursor-pointer truncate">
-                            <!-- Populated via JS -->
-                        </select>
-                    </div>
-
-                    <!-- Quick Filter Pills -->
-                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                        <button onclick="applyMapQuickFilter('all')" data-filter="all" class="map-filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm">
-                            All Places
-                        </button>
-                        <button onclick="applyMapQuickFilter('food')" data-filter="food" class="map-filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
-                            🍔 Nearest Food
-                        </button>
-                        <button onclick="applyMapQuickFilter('study')" data-filter="study" class="map-filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
-                            📚 Quiet Study
-                        </button>
-                        <button onclick="applyMapQuickFilter('open')" data-filter="open" class="map-filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
-                            🟢 Open Now
-                        </button>
-                        <button onclick="applyMapQuickFilter('mentors')" data-filter="mentors" class="map-filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
-                            🎓 Mentors Nearby
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Location List -->
-                <div id="mapLocationsList" class="flex-1 overflow-y-auto p-3 space-y-2">
-                    <!-- Populated via JS -->
-                </div>
-            </aside>
-
-            <!-- Right Area: Interactive SVG Map Canvas -->
-            <div class="flex-1 relative h-1/2 md:h-full order-1 md:order-2 map-grid-bg overflow-hidden flex flex-col">
-                
-                <!-- Map Legend Overlay (Top Left) -->
-                <div class="hidden sm:flex flex-wrap items-center gap-3 bg-white/90 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-200/80 shadow-sm absolute top-4 left-4 z-10 text-xs font-medium text-slate-600">
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>Academic</span>
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Dining</span>
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Library/Study</span>
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>Admin</span>
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Hostels</span>
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>Recreation</span>
-                </div>
-
-                <!-- Active Navigation Banner (Top Center) -->
-                <div id="navBanner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-20 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-3.5 text-sm max-w-[92%] sm:max-w-md border border-slate-700">
-                    <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                        <i data-lucide="navigation" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <div class="text-[11px] text-slate-400 font-medium truncate" id="navBannerRoute">From Main Gate → Central Library</div>
-                        <div class="font-bold text-white flex items-center gap-2 text-xs sm:text-sm">
-                            <span id="navBannerTime">4 min walk</span>
-                            <span class="text-slate-500">•</span>
-                            <span id="navBannerDist" class="text-emerald-400">320m</span>
-                        </div>
-                    </div>
-                    <button onclick="clearNavigation()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors" title="Clear route">
-                        <i data-lucide="x" class="w-4 h-4"></i>
-                    </button>
-                </div>
-
-                <!-- SVG Campus Map Container -->
-                <div class="flex-1 w-full h-full flex items-center justify-center p-2 sm:p-6 overflow-auto">
-                    <svg id="campusSvg" viewBox="0 0 960 620" class="w-full h-full max-w-5xl max-h-full select-none drop-shadow-sm">
-                        <!-- Campus Green Grounds Base -->
-                        <rect x="20" y="20" width="920" height="580" rx="28" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2" />
-                        
-                        <!-- Decorative Lawn Areas -->
-                        <rect x="55" y="55" width="380" height="220" rx="20" fill="#dcfce7" opacity="0.65" />
-                        <rect x="520" y="60" width="385" height="210" rx="20" fill="#dcfce7" opacity="0.55" />
-                        <rect x="55" y="340" width="310" height="220" rx="20" fill="#dcfce7" opacity="0.5" />
-                        <rect x="650" y="345" width="255" height="215" rx="20" fill="#e0f2fe" opacity="0.7" />
-                        <circle cx="475" cy="308" r="56" fill="#bbf7d0" opacity="0.75" />
-                        <circle cx="475" cy="308" r="24" fill="#38bdf8" opacity="0.45" />
-                        <text x="475" y="312" text-anchor="middle" font-size="9" font-weight="600" fill="#0369a1">Central Quad</text>
-
-                        <!-- Campus Main Roads / Pathways -->
-                        <g stroke="#e2e8f0" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none">
-                            <!-- Horizontal Main Avenue -->
-                            <path d="M 60 308 L 900 308" />
-                            <!-- Vertical Main Boulevard -->
-                            <path d="M 475 50 L 475 570" />
-                            <!-- Upper Loop -->
-                            <path d="M 220 155 L 760 155" />
-                            <!-- Lower Loop -->
-                            <path d="M 200 455 L 780 455" />
-                            <!-- Side Connectors -->
-                            <path d="M 200 155 L 200 455" />
-                            <path d="M 760 155 L 760 455" />
-                        </g>
-                        <!-- Inner dashed footpath line -->
-                        <g stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 6" fill="none">
-                            <path d="M 60 308 L 900 308" />
-                            <path d="M 475 50 L 475 570" />
-                            <path d="M 220 155 L 760 155" />
-                            <path d="M 200 455 L 780 455" />
-                        </g>
-
-                        <!-- Decorative Trees -->
-                        <g fill="#86efac" opacity="0.8">
-                            <circle cx="95" cy="90" r="10" /><circle cx="112" cy="82" r="8" />
-                            <circle cx="385" cy="95" r="11" /><circle cx="402" cy="108" r="7" />
-                            <circle cx="555" cy="90" r="9" /><circle cx="870" cy="100" r="12" />
-                            <circle cx="90" cy="520" r="11" /><circle cx="110" cy="532" r="8" />
-                            <circle cx="620" cy="530" r="10" /><circle cx="865" cy="240" r="9" />
-                        </g>
-
-                        <!-- Building Footprints Layer (Stylized 2.5D Blocks) -->
-                        <g id="svgBuildingsLayer"></g>
-
-                        <!-- Dynamic Navigation Walking Path Layer -->
-                        <g id="svgPathLayer"></g>
-
-                        <!-- Clickable Interactive Pins Layer -->
-                        <g id="svgPinsLayer"></g>
-                    </svg>
-                </div>
-
-                <!-- Building Detail Drawer / Card (Bottom-Right Overlay on Desktop, Sheet on Mobile) -->
-                <div id="locationDetailCard" class="hidden absolute bottom-4 right-4 left-4 sm:left-auto sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-20 overflow-hidden transition-all">
-                    <!-- Populated via JS -->
-                </div>
-            </div>
-        </section>
-
-        <!-- ================= VIEW 2: MENTOR FINDER DIRECTORY ================= -->
-        <section id="view-mentors" class="hidden flex-1 flex flex-col h-full overflow-hidden bg-slate-50">
-            <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 shrink-0">
-                <div class="max-w-7xl mx-auto space-y-3.5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-xl font-bold text-slate-900">Mentor Directory</h2>
-                            <p class="text-xs sm:text-sm text-slate-500">Connect with faculty, senior peers, and alumni across campus.</p>
-                        </div>
-                        <div class="relative w-full sm:w-72">
-                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input 
-                                id="mentorSearchInput"
-                                type="text" 
-                                placeholder="Search name, skill, or lab..." 
-                                oninput="renderMentors()"
-                                class="w-full pl-9 pr-3 py-2 bg-slate-100 focus:bg-white border border-transparent focus:border-indigo-500 rounded-xl text-sm outline-none transition-all"
-                            >
-                        </div>
-                    </div>
-
-                    <!-- Filter Chips Row -->
-                    <div class="flex flex-col gap-2">
-                        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-                            <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Dept:</span>
-                            <div id="deptFilterChips" class="flex items-center gap-1.5 shrink-0"></div>
-                            <span class="text-slate-300 mx-1 shrink-0">|</span>
-                            <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Role:</span>
-                            <div id="roleFilterChips" class="flex items-center gap-1.5 shrink-0"></div>
-                        </div>
-                        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-                            <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Status:</span>
-                            <button onclick="toggleMentorAvailFilter()" id="availFilterBtn" class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all border border-transparent">
-                                🟢 Available Now Only
-                            </button>
-                            <span class="text-slate-300 mx-1 shrink-0">|</span>
-                            <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Topic:</span>
-                            <div id="tagFilterChips" class="flex items-center gap-1.5 shrink-0"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Mentors Grid -->
-            <div class="flex-1 overflow-y-auto p-4 sm:p-6">
-                <div class="max-w-7xl mx-auto">
-                    <div class="flex items-center justify-between mb-3">
-                        <p class="text-xs font-medium text-slate-500" id="mentorCountText">Showing 10 mentors</p>
-                        <button onclick="resetMentorFilters()" id="resetMentorFiltersBtn" class="hidden text-xs font-semibold text-indigo-600 hover:text-indigo-800">
-                            Reset Filters
-                        </button>
-                    </div>
-                    <div id="mentorsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-20 md:pb-6">
-                        <!-- Populated via JS -->
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ================= VIEW 3: SAVED & SCHEDULE ================= -->
-        <section id="view-saved" class="hidden flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
-            <div class="max-w-5xl mx-auto space-y-6 pb-20 md:pb-6">
-                <div>
-                    <h2 class="text-xl font-bold text-slate-900">Saved & Schedule</h2>
-                    <p class="text-xs sm:text-sm text-slate-500">Manage your upcoming mentor sessions and bookmarked campus spots.</p>
-                </div>
-
-                <!-- Upcoming Sessions -->
-                <div class="space-y-3">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="calendar-clock" class="w-4 h-4 text-indigo-600"></i>
-                        <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wider">Upcoming Mentor Sessions</h3>
-                        <span id="sessionCountPill" class="px-2 py-0.5 text-xs font-bold bg-indigo-100 text-indigo-700 rounded-full">0</span>
-                    </div>
-                    <div id="bookedSessionsList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                        <!-- Populated via JS -->
-                    </div>
-                </div>
-
-                <!-- Bookmarked Locations -->
-                <div class="space-y-3 pt-2">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="bookmark" class="w-4 h-4 text-amber-500"></i>
-                        <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wider">Bookmarked Locations</h3>
-                        <span id="bookmarkCountPill" class="px-2 py-0.5 text-xs font-bold bg-amber-100 text-amber-700 rounded-full">0</span>
-                    </div>
-                    <div id="bookmarkedLocationsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                        <!-- Populated via JS -->
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
-    <nav class="md:hidden bg-white border-t border-slate-200 flex items-center justify-around py-2 px-2 shrink-0 z-30">
-        <button onclick="switchTab('map')" data-tab="map" class="mobile-nav-tab flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-indigo-600">
-            <i data-lucide="map" class="w-5 h-5"></i>
-            <span class="text-[11px] font-semibold">Map</span>
-        </button>
-        <button onclick="switchTab('mentors')" data-tab="mentors" class="mobile-nav-tab flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-slate-500">
-            <i data-lucide="users" class="w-5 h-5"></i>
-            <span class="text-[11px] font-medium">Mentors</span>
-        </button>
-        <button onclick="switchTab('saved')" data-tab="saved" class="mobile-nav-tab flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-slate-500 relative">
-            <i data-lucide="bookmark-check" class="w-5 h-5"></i>
-            <span class="text-[11px] font-medium">Saved</span>
-            <span id="savedBadgeMobile" class="hidden absolute top-0.5 right-2.5 w-4 h-4 text-[10px] font-bold bg-indigo-600 text-white rounded-full flex items-center justify-center">0</span>
-        </button>
-    </nav>
-
-    <!-- ==================== BOOK SESSION MODAL ==================== -->
-    <div id="bookingModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-[fadeIn_0.15s_ease-out]">
-            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div id="modalMentorAvatar" class="w-11 h-11 rounded-xl bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-sm"></div>
-                    <div>
-                        <h3 class="font-bold text-slate-900 text-base" id="modalMentorName">Book Session</h3>
-                        <p class="text-xs text-slate-500" id="modalMentorRole">Role • Dept</p>
-                    </div>
-                </div>
-                <button onclick="closeBookingModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <form onsubmit="confirmBooking(event)" class="p-5 space-y-4">
-                <!-- Time Slot Selection -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-2">Select Time Slot</label>
-                    <div id="modalTimeSlots" class="grid grid-cols-2 gap-2">
-                        <!-- Populated via JS -->
-                    </div>
-                </div>
-
-                <!-- Meeting Type -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-2">Meeting Format</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="cursor-pointer">
-                            <input type="radio" name="meetingType" value="In-person" checked class="peer sr-only">
-                            <div class="p-2.5 rounded-xl border border-slate-200 text-center text-xs font-semibold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition-all">
-                                📍 In-Person at Office
-                            </div>
-                        </label>
-                        <label class="cursor-pointer">
-                            <input type="radio" name="meetingType" value="Online" class="peer sr-only">
-                            <div class="p-2.5 rounded-xl border border-slate-200 text-center text-xs font-semibold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition-all">
-                                💻 Online Video Call
-                            </div>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Topic Note -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Quick Topic Note (Optional)</label>
-                    <textarea id="modalTopicNote" rows="2" placeholder="e.g., Resume review for summer AI internship..." class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none resize-none"></textarea>
-                </div>
-
-                <div class="flex items-center gap-2 pt-2">
-                    <button type="button" onclick="closeBookingModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
-                        Cancel
-                    </button>
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-200 transition-colors">
-                        Confirm Booking
-                    </button>
-                </div>
-            </form>
+        <!-- Global Search Bar -->
+        <div class="relative flex-1 max-w-md mx-2">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            id="global-search"
+            type="text"
+            placeholder="Search buildings, labs, rooms, or mentors..."
+            class="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/70 focus:bg-white border border-transparent focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 text-sm text-slate-800 placeholder-slate-400 transition outline-none"
+            autocomplete="off"
+          />
+          <button id="clear-global-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200" title="Clear search">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+          <!-- Global Search Dropdown -->
+          <div id="global-search-results" class="hidden absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50 max-h-96 overflow-y-auto"></div>
         </div>
+
+        <!-- Right Quick Action / Status Pill -->
+        <div class="hidden md:flex items-center gap-2 shrink-0">
+          <span id="live-clock" class="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg"></span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200/70 text-emerald-700 text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="available-mentor-count">0</span> Mentors Online
+          </span>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 -mb-px overflow-x-auto no-scrollbar" aria-label="Primary Tabs">
+        <button data-tab="map" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+            <line x1="9" y1="3" x2="9" y2="18"></line>
+            <line x1="15" y1="6" x2="15" y2="21"></line>
+          </svg>
+          Campus Map
+        </button>
+        <button data-tab="locations" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          Locations
+          <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold" id="tab-loc-count">10</span>
+        </button>
+        <button data-tab="mentors" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Mentors
+          <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold" id="tab-mentor-count">12</span>
+        </button>
+        <button data-tab="history" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          History
+          <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold" id="tab-history-count">0</span>
+        </button>
+      </nav>
     </div>
+  </header>
 
-    <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
-    <div id="toastContainer" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none items-center"></div>
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-    <!-- ==================== APPLICATION SCRIPT ==================== -->
-    <script>
-        // ------------------------------------------------------------------
-        // 1. SEED DATA: CAMPUS LOCATIONS
-        // ------------------------------------------------------------------
-        const CATEGORIES = {
-            Academic: { color: '#4f46e5', bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200', badge: 'bg-indigo-600' },
-            Dining: { color: '#f59e0b', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', badge: 'bg-amber-500' },
-            'Library/Study': { color: '#059669', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', badge: 'bg-emerald-600' },
-            Admin: { color: '#9333ea', bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200', badge: 'bg-purple-600' },
-            Hostels: { color: '#f43f5e', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200', badge: 'bg-rose-500' },
-            Recreation: { color: '#0ea5e9', bg: 'bg-sky-50', text: 'text-sky-700', border: 'border-sky-200', badge: 'bg-sky-500' }
-        };
+    <!-- ==================== TAB 1: INTERACTIVE CAMPUS MAP ==================== -->
+    <section id="view-map" class="tab-view space-y-4">
+      <!-- Filter Pills & Route Starting Point Toolbar -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
+        <!-- Category Filter Pills -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0" id="map-category-filters">
+          <!-- Populated by JS -->
+        </div>
 
-        const campusLocations = [
-            {
-                id: 'main-gate',
-                name: 'Main Gate & Security',
-                shortName: 'Main Gate',
-                category: 'Admin',
-                x: 475, y: 548, w: 96, h: 42,
-                openNow: true,
-                hours: 'Open 24/7',
-                description: 'Primary campus entrance, visitor check-in, and campus shuttle pickup point.',
-                facilities: ['Shuttle Stop', 'ID Scanner', 'Help Desk', 'ATM'],
-                floors: [
-                    { level: 'G', label: 'Ground', rooms: 'Security Booth, Visitor Lounge, Lost & Found' }
-                ],
-                tags: ['entry', 'open']
-            },
-            {
-                id: 'turing-cs',
-                name: 'Turing CS Block',
-                shortName: 'Turing Block',
-                category: 'Academic',
-                x: 195, y: 155, w: 120, h: 72,
-                openNow: true,
-                hours: '7:30 AM – 9:30 PM',
-                description: 'Home to Computer Science & AI departments, lecture halls, and faculty cabins.',
-                facilities: ['High-Speed Wi-Fi', 'AC', 'Projectors', 'GPU Lab', 'Elevators'],
-                floors: [
-                    { level: 'G', label: 'Ground', rooms: 'Lecture Halls 101–104, CS Reception, Seminar Hall' },
-                    { level: '1', label: '1st Floor', rooms: 'Systems Lab, Networks Lab, Faculty Offices 1A–1H' },
-                    { level: '2', label: '2nd Floor', rooms: 'AI & ML Research Lab, HOD Office, Meeting Pods' }
-                ],
-                tags: ['academic', 'mentors', 'open']
-            },
-            {
-                id: 'central-library',
-                name: 'Central Library',
-                shortName: 'Library',
-                category: 'Library/Study',
-                x: 365, y: 155, w: 112, h: 68,
-                openNow: true,
-                hours: '8:00 AM – 11:30 PM',
-                description: 'Quiet multi-floor reading sanctuary with digital archives and private study pods.',
-                facilities: ['Wi-Fi', 'AC', 'Printers', 'Study Pods', 'Quiet Zone', 'Charging Ports'],
-                floors: [
-                    { level: 'G', label: 'Ground', rooms: 'Issue Desk, Periodicals, Printing Station, Cafeteria Kiosk' },
-                    { level: '1', label: '1st Floor', rooms: 'CS & Engineering Stacks, Open Reading Hall' },
-                    { level: '2', label: '2nd Floor', rooms: 'Silent Study Pods, Thesis Archive, Digital Media Hub' }
-                ],
-                tags: ['study', 'open']
-            },
-            {
-                id: 'innovation-lab',
-                name: 'Innovation Lab & Makerspace',
-                shortName: 'Makerspace',
-                category: 'Academic',
-                x: 610, y: 155, w: 115, h: 68,
-                openNow: true,
-                hours: '9:00 AM – 10:00 PM',
-                description: 'Hands-on prototyping center with 3D printers, CNC routers, robotics kits, and startup desks.',
-                facilities: ['Wi-Fi', '3D Printers', 'Soldering Bench', 'AR/VR Kit', 'Coffee Corner'],
-                floors: [
-                    { level: 'G', label: 'Ground', rooms: 'Robotics Arena, 3D Printing Bay, Laser Cutter Room' },
-                    { level: '1', label: '1st Floor', rooms: 'Startup Incubator, Pitch Room, Design Thinking Studio' }
-                ],
-                tags: ['academic', 'mentors', 'open']
-            },
-            {
-                id: 'student-cafe',
-                name: 'Student Union Café',
-                shortName: 'Union Café',
-                category: 'Dining',
-                x: 330, y: 308, w: 94, h: 54,
-                openNow: true,
-                hours: '7:00 AM – 10:30 PM',
-                description: 'Bustling campus food court offering South Indian, bowls, coffee, and late-night snacks.',
-                facilities: ['Wi-Fi', 'Outdoor Seating', 'UPI Payments', 'Microwave'],
-                floors: [
-                    { level: 'G', label: 'Ground', rooms: 'Main Food Court, Brew Coffee Bar, Juice Corner' }
-                ],
-                tags: ['food', 'open']
-            },
-            {
-                id: 'placement-cell',
-                name: 'Placement & Career Cell',
-                shortName: 'Placement Cell',
-                category: 'Admin',
-                x: 615, y: 308, w: 108, h: 56,
-                openNow: true,
-                hours: '9:00 AM – 6:00 PM',
-                description: 'Dedicated center for internships, campus drives, mock interviews, and alumni mentoring.',
-                facilities: ['AC', 'Wi-Fi', 'Interview Rooms', 'GD Hall', 'Printers'],
-                floors: [
-                    { level: 'G', label: 'Ground', rooms: 'Placement Help Desk, Corporate Lounge' },
-                    { level: '1', label: '1st Floor', rooms: 'Interview Cabins 1–8, Mock GD Suite, Alumni Hub' }
-                ],
-                tags: ['admin', 'mentors', 'open']
-            },
-            {
-                id: 'main-auditorium',
-                name: 'Main Auditorium',
-                shortName: 'Auditorium',
-                category: 'Academic',
-                x: 195, y: 455, w: 118, h: 70,
-                openNow: false,
-                hours: '9:00 AM – 8:00 PM (Events Only)',
-                description: '1,200-seat acoustically engineered hall hosting hackathons, tech talks, and cultural fests.',
-                facilities: ['AC', 'Stage Audio', 'Wheelchair Access', 'Green Rooms'],
-                floors: [
-                    { level: 'G', label: 'Ground', rooms: 'Main Seating Hall, Backstage, Registration Foyer' },
-                    { level: '1', label: 'Balcony', rooms: 'Upper Balcony Seating, Control Booth' }
-                ],
-                tags: ['academic']
-            },
-            {
-                id: 'design-studio',
-                name: 'Design & ECE Wing',
-                shortName: 'Design/ECE',
-                category: 'Academic',
-                x: 785, y: 155, w: 106, h: 66,
-                openNow: true,
-                hours: '8:00 AM – 8:30 PM',
-                description: 'Creative studios for UI/UX design paired with modern electronics & IoT laboratories.',
-                facilities: ['Wi-Fi', 'AC', 'Drafting Tables', 'Oscilloscopes', 'Mac Lab'],
-                floors: [
-                    { level: 'G', label: 'Ground', rooms: 'IoT & Embedded Lab, VLSI Lab' },
-                    { level: '1', label: '1st Floor', rooms: 'UX Studio, Photography Room, Faculty Offices' }
-                ],
-                tags: ['academic', 'mentors', 'study', 'open']
-            },
-            {
-                id: 'hostels-north',
-                name: 'Horizon Student Hostels',
-                shortName: 'Hostels',
-                category: 'Hostels',
-                x: 345, y: 455, w: 98, h: 62,
-                openNow: true,
-                hours: 'Open 24/7 (Curfew 11 PM)',
-                description: 'Residential blocks A & B with a common study room, laundry, and night canteen.',
-                facilities: ['Wi-Fi', 'Night Canteen', 'Common Room', 'Study Hall', 'Laundry'],
-                floors: [
-                    { level: 'G', label: 'Ground', rooms: 'Mess Hall, Warden Office, Indoor Games' },
-                    { level: '1', label: '1st–4th', rooms: 'Student Rooms & Floor Study Lounges' }
-                ],
-                tags: ['food', 'study', 'open']
-            },
-            {
-                id: 'sports-complex',
-                name: 'Sports Complex & Gym',
-                shortName: 'Sports Complex',
-                category: 'Recreation',
-                x: 770, y: 455, w: 120, h: 72,
-                openNow: true,
-                hours: '6:00 AM – 9:30 PM',
-                description: 'Indoor badminton courts, basketball arena, fitness center, and table tennis zone.',
-                facilities: ['Gym', 'Lockers', 'Showers', 'Water Dispenser', 'Equipment Desk'],
-                floors: [
-                    { level: 'G', label: 'Ground', rooms: 'Badminton Courts 1–4, Basketball Court, Fitness Gym' },
-                    { level: '1', label: 'Mezzanine', rooms: 'Table Tennis, Chess Lounge, Yoga Studio' }
-                ],
-                tags: ['recreation', 'open']
-            }
-        ];
+        <!-- Starting Point Selector -->
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="start-point-select" class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+            From:
+          </label>
+          <select id="start-point-select" class="text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+      </div>
 
-        // ------------------------------------------------------------------
-        // 2. SEED DATA: MENTORS DIRECTORY
-        // ------------------------------------------------------------------
-        const mentorsData = [
-            {
-                id: 'm1', name: 'Dr. Ananya Rao', initials: 'AR', role: 'Faculty', dept: 'CS',
-                title: 'Associate Professor, AI & ML', locationId: 'turing-cs', office: 'Turing CS Block, Room 204',
-                rating: 4.9, sessions: 128, status: 'Available Now',
-                tags: ['AI/ML', 'Research', 'Internships'],
-                color: 'bg-indigo-100 text-indigo-700',
-                slots: ['Today, 4:30 PM', 'Today, 5:15 PM', 'Tomorrow, 10:30 AM', 'Tomorrow, 2:00 PM']
-            },
-            {
-                id: 'm2', name: 'Rohan Kulkarni', initials: 'RK', role: 'Senior Peer', dept: 'CS',
-                title: 'Final Year • SWE Intern @ Google', locationId: 'central-library', office: 'Central Library, Pod B2',
-                rating: 4.8, sessions: 64, status: 'Available Now',
-                tags: ['Placements', 'Internships', 'DSA'],
-                color: 'bg-emerald-100 text-emerald-700',
-                slots: ['Today, 5:00 PM', 'Today, 6:00 PM', 'Tomorrow, 4:00 PM', 'Fri, 3:30 PM']
-            },
-            {
-                id: 'm3', name: 'Prof. Vikram Menon', initials: 'VM', role: 'Faculty', dept: 'ECE',
-                title: 'Professor, Embedded Systems', locationId: 'design-studio', office: 'Design & ECE Wing, Room 108',
-                rating: 4.7, sessions: 92, status: 'Office Hours Today',
-                tags: ['Robotics', 'IoT', 'Research'],
-                color: 'bg-sky-100 text-sky-700',
-                slots: ['Today, 3:00 PM', 'Tomorrow, 11:00 AM', 'Fri, 2:00 PM', 'Fri, 4:00 PM']
-            },
-            {
-                id: 'm4', name: 'Meera Iyer', initials: 'MI', role: 'Alumni', dept: 'Business',
-                title: 'Product Manager ’21 • FinTech', locationId: 'placement-cell', office: 'Placement Cell, Cabin 3',
-                rating: 5.0, sessions: 47, status: 'By Appointment',
-                tags: ['Placements', 'Startups', 'Product'],
-                color: 'bg-purple-100 text-purple-700',
-                slots: ['Tomorrow, 6:30 PM', 'Fri, 7:00 PM', 'Sat, 11:00 AM', 'Sat, 4:00 PM']
-            },
-            {
-                id: 'm5', name: 'Siddharth Verma', initials: 'SV', role: 'Senior Peer', dept: 'Mechanical',
-                title: 'Robotics Club Lead • 4th Year', locationId: 'innovation-lab', office: 'Makerspace, Bay 2',
-                rating: 4.9, sessions: 53, status: 'Available Now',
-                tags: ['Robotics', 'Hardware', 'Startups'],
-                color: 'bg-amber-100 text-amber-700',
-                slots: ['Today, 4:00 PM', 'Today, 5:30 PM', 'Tomorrow, 3:00 PM', 'Fri, 1:30 PM']
-            },
-            {
-                id: 'm6', name: 'Priya Nair', initials: 'PN', role: 'Faculty', dept: 'Design',
-                title: 'Assistant Prof, HCI & UX', locationId: 'design-studio', office: 'Design & ECE Wing, Studio 1B',
-                rating: 4.9, sessions: 81, status: 'Office Hours Today',
-                tags: ['UX/UI', 'Research', 'Internships'],
-                color: 'bg-rose-100 text-rose-700',
-                slots: ['Today, 2:30 PM', 'Tomorrow, 1:00 PM', 'Tomorrow, 3:30 PM', 'Fri, 11:00 AM']
-            },
-            {
-                id: 'm7', name: 'Karthik Shetty', initials: 'KS', role: 'Alumni', dept: 'CS',
-                title: 'Co-Founder ’19 • AI Startup', locationId: 'innovation-lab', office: 'Makerspace, Incubator 1F',
-                rating: 4.8, sessions: 39, status: 'By Appointment',
-                tags: ['Startups', 'AI/ML', 'Placements'],
-                color: 'bg-indigo-100 text-indigo-700',
-                slots: ['Fri, 5:00 PM', 'Sat, 10:30 AM', 'Sat, 2:00 PM', 'Mon, 6:00 PM']
-            },
-            {
-                id: 'm8', name: 'Neha Deshmukh', initials: 'ND', role: 'Senior Peer', dept: 'Business',
-                title: 'Placement Coordinator • Final Yr', locationId: 'placement-cell', office: 'Placement Cell, Desk 2',
-                rating: 4.6, sessions: 75, status: 'Available Now',
-                tags: ['Placements', 'Internships', 'Resume'],
-                color: 'bg-teal-100 text-teal-700',
-                slots: ['Today, 4:45 PM', 'Tomorrow, 12:00 PM', 'Tomorrow, 5:00 PM', 'Fri, 4:30 PM']
-            },
-            {
-                id: 'm9', name: 'Dr. Rajesh Gupta', initials: 'RG', role: 'Faculty', dept: 'Mechanical',
-                title: 'Dean of Innovation & CAD', locationId: 'innovation-lab', office: 'Makerspace, Office 102',
-                rating: 4.8, sessions: 110, status: 'Office Hours Today',
-                tags: ['Robotics', 'Research', 'Startups'],
-                color: 'bg-orange-100 text-orange-700',
-                slots: ['Today, 3:30 PM', 'Tomorrow, 10:00 AM', 'Fri, 11:30 AM', 'Mon, 2:00 PM']
-            }
-        ];
+      <!-- Map Canvas & Floating Direction Panel -->
+      <div class="relative bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <!-- Top-Left Hint Badge -->
+        <div class="absolute top-4 left-4 z-20 hidden sm:flex items-center gap-2 bg-white/90 backdrop-blur px-3 py-1.5 rounded-full border border-slate-200/80 shadow-sm text-xs font-medium text-slate-600 pointer-events-none">
+          <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 15 6 6m-6-6v4.8m0-4.8h4.8M9 19.8V15m0 0H4.2M9 15l-6 6M15 4.2V9m0 0h4.8M15 9l6-6M9 4.2V9m0 0H4.2M9 9 3 3"/></svg>
+          Click any building for route & details
+        </div>
 
-        // ------------------------------------------------------------------
-        // 3. APP STATE
-        // ------------------------------------------------------------------
-        const state = {
-            activeTab: 'map',
-            startLocationId: 'main-gate',
-            selectedLocationId: null,
-            activeFloorLevel: 'G',
-            navTargetId: null,
-            mapFilter: 'all',
-            bookmarks: ['central-library', 'student-cafe'],
-            bookings: [
-                {
-                    id: 'b-initial',
-                    mentorId: 'm2',
-                    slot: 'Today, 5:00 PM',
-                    type: 'In-person',
-                    note: 'Mock coding interview & resume feedback'
-                }
-            ],
-            mentorFilters: {
-                dept: 'All',
-                role: 'All',
-                tag: 'All',
-                availableOnly: false
-            },
-            bookingModalMentorId: null,
-            selectedModalSlot: null
-        };
+        <!-- Top-Right Map Zoom Controls -->
+        <div class="absolute top-4 right-4 z-20 flex flex-col gap-1.5 bg-white/95 backdrop-blur p-1.5 rounded-2xl border border-slate-200/80 shadow-md">
+          <button onclick="zoomMap(0.2)" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition" title="Zoom In">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button onclick="zoomMap(-0.2)" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition" title="Zoom Out">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+          </button>
+          <div class="h-px bg-slate-200 mx-1"></div>
+          <button onclick="resetMapView()" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition" title="Reset View">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
 
-        // ------------------------------------------------------------------
-        // 4. INITIALIZATION
-        // ------------------------------------------------------------------
-        window.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-            populateStartDropdown();
-            renderMapSvg();
-            renderMapSidebarList();
-            initMentorFilterChips();
-            renderMentors();
-            renderSavedView();
-            updateSavedBadges();
+        <!-- Interactive SVG Campus Map Viewport -->
+        <div id="map-viewport" class="w-full h-[500px] sm:h-[580px] lg:h-[620px] bg-[#edf3ec] overflow-hidden relative select-none cursor-grab active:cursor-grabbing">
+          <svg id="campus-svg" viewBox="0 0 1000 680" class="w-full h-full transition-transform duration-300 ease-out origin-center" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Subtle grid/grass texture -->
+              <pattern id="grassPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                <rect width="40" height="40" fill="#e6f0e4"/>
+                <circle cx="8" cy="12" r="1.2" fill="#d3e3d0"/>
+                <circle cx="28" cy="30" r="1.4" fill="#d3e3d0"/>
+              </pattern>
+              <!-- Water gradient -->
+              <linearGradient id="pondGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#93c5fd"/>
+                <stop offset="100%" stop-color="#38bdf8"/>
+              </linearGradient>
+              <!-- Building shadow filter -->
+              <filter id="bldgShadow" x="-15%" y="-15%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#1e293b" flood-opacity="0.16"/>
+              </filter>
+              <!-- Road shadow -->
+              <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="100%" stop-color="#f1f5f9"/>
+              </linearGradient>
+            </defs>
 
-            // Close global search dropdown when clicking outside
-            document.addEventListener('click', (e) => {
-                const searchContainer = document.getElementById('globalSearchInput').parentElement.parentElement;
-                if (!searchContainer.contains(e.target)) {
-                    document.getElementById('globalSearchResults').classList.add('hidden');
-                }
-            });
+            <!-- Base Campus Ground -->
+            <rect x="0" y="0" width="1000" height="680" fill="url(#grassPattern)"/>
+
+            <!-- Landscaped Lawns / Quads -->
+            <rect x="275" y="185" width="350" height="230" rx="28" fill="#d5e8d1" stroke="#c3dec0" stroke-width="2"/>
+            <text x="450" y="305" text-anchor="middle" font-size="11" font-weight="700" fill="#5e8759" letter-spacing="2" opacity="0.75">CENTRAL QUAD LAWN</text>
+
+            <ellipse cx="145" cy="495" rx="95" ry="65" fill="#d5e8d1" stroke="#c3dec0" stroke-width="2"/>
+            <ellipse cx="835" cy="465" rx="90" ry="70" fill="#d5e8d1" stroke="#c3dec0" stroke-width="2"/>
+
+            <!-- Campus Reflection Pond -->
+            <g>
+              <path d="M 355 245 C 395 225, 470 235, 485 265 C 500 295, 435 315, 385 305 C 340 295, 325 260, 355 245 Z" fill="url(#pondGrad)" opacity="0.88" stroke="#bae6fd" stroke-width="4"/>
+              <path d="M 375 262 Q 410 250 445 265" fill="none" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+              <text x="415" y="280" text-anchor="middle" font-size="9" font-weight="600" fill="#0369a1">Reflection Pond</text>
+            </g>
+
+            <!-- Parking Lots -->
+            <g opacity="0.9">
+              <rect x="50" y="545" width="160" height="82" rx="10" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.5"/>
+              <g stroke="#f8fafc" stroke-width="1.5">
+                <line x1="78" y1="545" x2="78" y2="572"/>
+                <line x1="106" y1="545" x2="106" y2="572"/>
+                <line x1="134" y1="545" x2="134" y2="572"/>
+                <line x1="162" y1="545" x2="162" y2="572"/>
+                <line x1="78" y1="600" x2="78" y2="627"/>
+                <line x1="106" y1="600" x2="106" y2="627"/>
+                <line x1="134" y1="600" x2="134" y2="627"/>
+                <line x1="162" y1="600" x2="162" y2="627"/>
+              </g>
+              <circle cx="190" cy="586" r="12" fill="#334155"/>
+              <text x="190" y="590" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">P</text>
+              <text x="115" y="642" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">Student Parking</text>
+            </g>
+
+            <!-- Main Campus Pathways / Walkways -->
+            <g stroke="#cbd5e1" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <!-- Outer Perimeter Ring -->
+              <path d="M 180 140 L 820 140 L 820 510 L 180 510 Z"/>
+              <!-- Main South Gate Entrance Road -->
+              <line x1="490" y1="510" x2="490" y2="655"/>
+              <!-- Central Cross Walkways -->
+              <line x1="490" y1="140" x2="490" y2="510"/>
+              <line x1="180" y1="330" x2="820" y2="330"/>
+            </g>
+            <!-- Inner clean white paved layer -->
+            <g stroke="#f8fafc" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <path d="M 180 140 L 820 140 L 820 510 L 180 510 Z"/>
+              <line x1="490" y1="510" x2="490" y2="655"/>
+              <line x1="490" y1="140" x2="490" y2="510"/>
+              <line x1="180" y1="330" x2="820" y2="330"/>
+            </g>
+            <!-- Subtle center dashed walkway line -->
+            <g stroke="#e2e8f0" stroke-width="2" stroke-dasharray="8 8" fill="none">
+              <path d="M 180 140 L 820 140 L 820 510 L 180 510 Z"/>
+              <line x1="490" y1="510" x2="490" y2="655"/>
+              <line x1="490" y1="140" x2="490" y2="510"/>
+              <line x1="180" y1="330" x2="820" y2="330"/>
+            </g>
+
+            <!-- Decorative Campus Trees -->
+            <g id="campus-trees" opacity="0.9"></g>
+
+            <!-- Dynamic Route Path Layer (rendered above pathways, below pins) -->
+            <g id="route-layer"></g>
+
+            <!-- Buildings Layer (populated by JS for full interactivity) -->
+            <g id="buildings-layer"></g>
+
+            <!-- Main Gate Marker -->
+            <g transform="translate(490, 628)">
+              <rect x="-54" y="-14" width="108" height="28" rx="14" fill="#0f172a" filter="url(#bldgShadow)"/>
+              <text x="0" y="4" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" letter-spacing="0.5">MAIN GATE</text>
+            </g>
+
+            <!-- Compass Rose (Bottom Left) -->
+            <g transform="translate(55, 60)" opacity="0.85">
+              <circle cx="0" cy="0" r="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+              <polygon points="0,-16 5,0 0,3 -5,0" fill="#4f46e5"/>
+              <polygon points="0,16 5,0 0,-3 -5,0" fill="#cbd5e1"/>
+              <text x="0" y="-27" text-anchor="middle" font-size="9" font-weight="800" fill="#334155">N</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Floating Bottom-Left Legend -->
+        <div class="hidden md:flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3 bg-slate-50/90 border-t border-slate-200/80 text-xs text-slate-600">
+          <span class="font-semibold text-slate-500 uppercase tracking-wider mr-1">Legend:</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-indigo-500"></span> Academic</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-cyan-500"></span> Labs & Hub</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500"></span> Dining & Union</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span> Study & Library</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500"></span> Sports & Events</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-600"></span> Admin & Hostels</span>
+        </div>
+
+        <!-- Floating Direction & Building Detail Card (Appears on Selection) -->
+        <div id="map-detail-card" class="hidden absolute bottom-4 left-4 right-4 sm:left-4 sm:right-auto sm:w-[370px] z-30 bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden modal-animate">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LOCATIONS DIRECTORY ==================== -->
+    <section id="view-locations" class="tab-view hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Campus Locations Directory</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Browse academic blocks, 24/7 study spots, labs, dining halls, and student services.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input
+            id="location-search"
+            type="text"
+            placeholder="Filter locations..."
+            class="w-full sm:w-60 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none"
+          />
+        </div>
+      </div>
+
+      <!-- Category Filter Strip -->
+      <div id="dir-category-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Locations Grid -->
+      <div id="locations-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MENTORS FINDER ==================== -->
+    <section id="view-mentors" class="tab-view hidden space-y-5">
+      <!-- Header & Filters -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Find a Campus Mentor</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Connect with faculty, teaching assistants, and senior peer mentors for guidance.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              id="mentor-search"
+              type="text"
+              placeholder="Search name, topic, or role..."
+              class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+          <!-- Department Filter -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Department</label>
+            <select id="mentor-dept-filter" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100">
+              <option value="All">All Departments</option>
+              <option value="Computer Science">Computer Science</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Mechanical">Mechanical</option>
+              <option value="Data Science">Data Science</option>
+              <option value="Design">Design</option>
+              <option value="Management">Management</option>
+            </select>
+          </div>
+          <!-- Availability Filter -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Availability</label>
+            <select id="mentor-status-filter" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100">
+              <option value="All">Any Status</option>
+              <option value="Available Now">Available Now</option>
+              <option value="In Office Hours">In Office Hours</option>
+              <option value="Away">Away</option>
+            </select>
+          </div>
+          <!-- Topic Filter -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Topic</label>
+            <select id="mentor-topic-filter" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100">
+              <option value="All">All Topics</option>
+              <option value="AI/ML">AI/ML</option>
+              <option value="Placements">Placements</option>
+              <option value="Research">Research</option>
+              <option value="Clubs">Clubs</option>
+              <option value="Academics">Academics</option>
+            </select>
+          </div>
+          <!-- Reset Button -->
+          <div class="flex items-end">
+            <button onclick="resetMentorFilters()" class="w-full py-2 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
+              Reset Filters
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mentors Grid -->
+      <div id="mentors-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ACTIVITY HISTORY ==================== -->
+    <section id="view-history" class="tab-view hidden space-y-5">
+      <!-- Header & Actions -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Activity History</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Your recent campus routes, mentor interactions, and searches saved on this device.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openClearHistoryModal()" id="clear-history-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M3 6h18"></path>
+                <path d="M8 6V4h8v2"></path>
+                <path d="M19 6l-1 14H6L5 6"></path>
+              </svg>
+              Clear History
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Chips -->
+        <div id="history-filter-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- History List -->
+      <div id="history-list" class="space-y-3">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Clear History Confirmation Modal (No browser confirm()) -->
+  <div id="clear-history-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4 modal-animate">
+      <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M3 6h18"></path>
+          <path d="M8 6V4h8v2"></path>
+          <path d="M19 6l-1 14H6L5 6"></path>
+        </svg>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Clear all history?</h3>
+        <p class="text-xs text-slate-500 mt-1 leading-relaxed">This will permanently remove all saved routes, mentor interactions, and recent searches from this browser.</p>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <button onclick="closeClearHistoryModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+        <button onclick="confirmClearHistory()" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mentor Detail & Request Modal -->
+  <div id="mentor-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div id="mentor-modal-content" class="bg-white w-full max-w-lg max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col modal-animate">
+      <!-- Populated dynamically by JS -->
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 mt-8 border-t border-slate-200/70 text-center text-xs text-slate-400">
+    CampusCompass Interactive Prototype · Built for students to navigate campus locations & connect with mentors seamlessly.
+  </footer>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // ---------------- CAMPUS DATA (Self-Contained) ----------------
+    const CATEGORIES = ['All', 'Academic', 'Labs', 'Dining', 'Study', 'Sports', 'Admin'];
+
+    const CATEGORY_STYLES = {
+      Academic: { fill: '#6366f1', roof: '#4f46e5', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500' },
+      Labs:     { fill: '#06b6d4', roof: '#0891b2', badge: 'bg-cyan-50 text-cyan-700 border-cyan-200', dot: 'bg-cyan-500' },
+      Dining:   { fill: '#f59e0b', roof: '#d97706', badge: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
+      Study:    { fill: '#10b981', roof: '#059669', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
+      Sports:   { fill: '#f43f5e', roof: '#e11d48', badge: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' },
+      Admin:    { fill: '#64748b', roof: '#475569', badge: 'bg-slate-100 text-slate-700 border-slate-300', dot: 'bg-slate-500' },
+    };
+
+    const STARTING_NODES = {
+      gate: { id: 'gate', name: 'Main Gate', x: 490, y: 612 },
+      union: { id: 'union', name: 'Student Union & Cafeteria', x: 490, y: 465 },
+      library: { id: 'library', name: 'Central Library', x: 490, y: 195 },
+      cs: { id: 'cs', name: 'Engineering & CS Center', x: 180, y: 200 },
+      hostels: { id: 'hostels', name: 'North Residence Hostels', x: 820, y: 195 },
+    };
+
+    const BUILDINGS = [
+      {
+        id: 'main-academic',
+        name: 'Main Academic Block',
+        shortName: 'Academic Block',
+        category: 'Academic',
+        x: 225, y: 65, w: 155, h: 62,
+        doorX: 302, doorY: 140,
+        hours: '7:30 AM – 8:30 PM',
+        open: true,
+        floors: '4 Floors · Rooms 101–420',
+        highlights: ['Lecture Halls A–D', 'Dean of Studies', 'Placement Cell (Room 204)'],
+        description: 'Primary lecture hall complex hosting core undergraduate classes, faculty offices, and the Campus Placement Cell.'
+      },
+      {
+        id: 'library',
+        name: 'Central Library',
+        shortName: 'Central Library',
+        category: 'Study',
+        x: 420, y: 58, w: 140, h: 68,
+        doorX: 490, doorY: 140,
+        hours: 'Open 24/7 (Reading Wing)',
+        open: true,
+        floors: '3 Floors · Quiet & Group Zones',
+        highlights: ['24/7 Reading Room', 'Digital Archives', 'Group Study Pods'],
+        description: 'Modern knowledge hub featuring over 120,000 volumes, quiet study floors, high-speed Wi-Fi, and reservable collaboration rooms.'
+      },
+      {
+        id: 'cs-center',
+        name: 'Engineering & CS Center',
+        shortName: 'CS Center',
+        category: 'Academic',
+        x: 42, y: 170, w: 118, h: 110,
+        doorX: 180, doorY: 225,
+        hours: '8:00 AM – 9:30 PM',
+        open: true,
+        floors: '5 Floors · Labs & Seminar Halls',
+        highlights: ['AI Compute Lab', 'Systems Studio', 'CSE Faculty Wing'],
+        description: 'Home to Computer Science, Data Science, and Software Engineering departments with high-performance GPU clusters.'
+      },
+      {
+        id: 'science-labs',
+        name: 'Science & Robotics Labs',
+        shortName: 'Science Labs',
+        category: 'Labs',
+        x: 42, y: 360, w: 118, h: 105,
+        doorX: 180, doorY: 412,
+        hours: '8:30 AM – 7:00 PM',
+        open: true,
+        floors: '3 Floors · Maker & Electronics Bays',
+        highlights: ['Robotics Lab', 'Physics Optics Bay', '3D Prototyping Bench'],
+        description: 'Specialized experimental laboratories for Robotics, Electronics, Applied Physics, and student hardware projects.'
+      },
+      {
+        id: 'innovation-hub',
+        name: 'Innovation Hub & Incubator',
+        shortName: 'Innovation Hub',
+        category: 'Labs',
+        x: 545, y: 205, w: 120, h: 78,
+        doorX: 490, doorY: 244,
+        hours: '9:00 AM – 10:00 PM',
+        open: true,
+        floors: '2 Floors · Co-working Loft',
+        highlights: ['Startup Incubator', 'Design Thinking Studio', 'Pitch Arena'],
+        description: 'Collaborative entrepreneurship space offering mentorship, prototyping grants, and co-working desks for student founders.'
+      },
+      {
+        id: 'student-union',
+        name: 'Student Union & Cafeteria',
+        shortName: 'Student Union',
+        category: 'Dining',
+        x: 315, y: 422, w: 145, h: 72,
+        doorX: 490, doorY: 458,
+        hours: '7:00 AM – 11:00 PM',
+        open: true,
+        floors: '2 Floors · Food Court & Lounge',
+        highlights: ['Main Canteen', 'Coffee Bar', 'Student Club Rooms'],
+        description: 'Vibrant social center of campus with diverse dining options, quick bites, club noticeboards, and outdoor seating.'
+      },
+      {
+        id: 'admin',
+        name: 'Administration Building',
+        shortName: 'Admin Block',
+        category: 'Admin',
+        x: 515, y: 425, w: 132, h: 68,
+        doorX: 490, doorY: 458,
+        hours: '9:00 AM – 5:30 PM',
+        open: false,
+        floors: '3 Floors · Student Services',
+        highlights: ['Registrar Office', 'Accounts & Fees', 'ID Card Desk'],
+        description: 'Central administrative offices for admissions, scholarships, academic transcripts, and official student documentation.'
+      },
+      {
+        id: 'auditorium',
+        name: 'Grand Auditorium',
+        shortName: 'Auditorium',
+        category: 'Sports',
+        x: 615, y: 65, w: 145, h: 64,
+        doorX: 687, doorY: 140,
+        hours: '8:00 AM – 9:00 PM (Event Days)',
+        open: true,
+        floors: '1,200 Seating Capacity',
+        highlights: ['Main Stage', 'Acoustic Hall', 'Green Rooms'],
+        description: 'Flagship venue for hackathons, keynote lectures, annual cultural fests, and convocation ceremonies.'
+      },
+      {
+        id: 'sports-complex',
+        name: 'Sports Complex & Gym',
+        shortName: 'Sports Complex',
+        category: 'Sports',
+        x: 842, y: 170, w: 120, h: 120,
+        doorX: 820, doorY: 230,
+        hours: '6:00 AM – 9:30 PM',
+        open: true,
+        floors: 'Indoor Courts & Fitness Center',
+        highlights: ['Badminton Arena', 'Student Gym', 'Basketball Courts'],
+        description: 'Complete athletic facility with indoor courts, weight training, yoga studio, and equipment lending desk.'
+      },
+      {
+        id: 'hostels',
+        name: 'Residence Hostels',
+        shortName: 'Hostels',
+        category: 'Admin',
+        x: 842, y: 365, w: 120, h: 112,
+        doorX: 820, doorY: 420,
+        hours: 'Open 24/7 (Residents)',
+        open: true,
+        floors: 'Blocks A, B & C · 6 Floors',
+        highlights: ['Hostel Mess', 'Common Room', 'Laundry Hub'],
+        description: 'Safe on-campus student housing featuring high-speed internet, study lounges, dining mess, and 24/7 security.'
+      }
+    ];
+
+    const MENTORS = [
+      {
+        id: 'm1',
+        name: 'Dr. Ananya Rao',
+        role: 'Faculty',
+        title: 'Associate Professor, CS',
+        dept: 'Computer Science',
+        topics: ['AI/ML', 'Research', 'Academics'],
+        status: 'Available Now',
+        buildingId: 'cs-center',
+        office: 'CS Center, Room 408',
+        hours: 'Mon–Thu · 2:00 PM – 4:30 PM',
+        initials: 'AR',
+        color: 'from-indigo-500 to-violet-600',
+        bio: 'Leading research in trustworthy machine learning and NLP. Happy to guide students on capstone projects, research papers, and grad school applications.'
+      },
+      {
+        id: 'm2',
+        name: 'Rohan Kulkarni',
+        role: 'Senior Peer Mentor',
+        title: 'Final Year B.Tech, CSE',
+        dept: 'Computer Science',
+        topics: ['Placements', 'Clubs', 'AI/ML'],
+        status: 'Available Now',
+        buildingId: 'innovation-hub',
+        office: 'Innovation Hub, Desk 12',
+        hours: 'Tue & Fri · 4:00 PM – 6:00 PM',
+        initials: 'RK',
+        color: 'from-emerald-500 to-teal-600',
+        bio: 'Incoming SDE intern alumni and Coding Club lead. I help juniors with DSA prep, resume reviews, and hackathon team building.'
+      },
+      {
+        id: 'm3',
+        name: 'Prof. Vikram Menon',
+        role: 'Faculty',
+        title: 'Head of Robotics Lab',
+        dept: 'Electronics',
+        topics: ['Research', 'Academics'],
+        status: 'In Office Hours',
+        buildingId: 'science-labs',
+        office: 'Science Labs, Bay 202',
+        hours: 'Mon–Wed · 11:00 AM – 1:00 PM',
+        initials: 'VM',
+        color: 'from-cyan-500 to-blue-600',
+        bio: 'Specializing in embedded systems, autonomous drones, and IoT hardware. Drop by during lab hours to discuss prototyping ideas.'
+      },
+      {
+        id: 'm4',
+        name: 'Meera Nair',
+        role: 'Research Scholar / TA',
+        title: 'PhD Scholar, Data Science',
+        dept: 'Data Science',
+        topics: ['AI/ML', 'Research', 'Academics'],
+        status: 'Available Now',
+        buildingId: 'library',
+        office: 'Central Library, Research Wing',
+        hours: 'Wed–Fri · 3:00 PM – 5:30 PM',
+        initials: 'MN',
+        color: 'from-fuchsia-500 to-purple-600',
+        bio: 'TA for Statistical Learning and Python for Data Science. Reach out for conceptual doubts, Kaggle project feedback, or thesis mentoring.'
+      },
+      {
+        id: 'm5',
+        name: 'Siddharth Verma',
+        role: 'Senior Peer Mentor',
+        title: 'Placement Coordinator',
+        dept: 'Management',
+        topics: ['Placements', 'Clubs'],
+        status: 'In Office Hours',
+        buildingId: 'main-academic',
+        office: 'Main Academic Block, Room 204',
+        hours: 'Daily · 1:00 PM – 3:00 PM',
+        initials: 'SV',
+        color: 'from-amber-500 to-orange-600',
+        bio: 'Coordinating campus recruitment drives and mock interviews. Let’s connect to sharpen your behavioral answers and networking strategy.'
+      },
+      {
+        id: 'm6',
+        name: 'Dr. Priya Deshmukh',
+        role: 'Faculty',
+        title: 'Assistant Professor, Design',
+        dept: 'Design',
+        topics: ['Academics', 'Research', 'Clubs'],
+        status: 'Away',
+        buildingId: 'innovation-hub',
+        office: 'Innovation Hub, Studio 3',
+        hours: 'Thu–Fri · 10:30 AM – 12:30 PM',
+        initials: 'PD',
+        color: 'from-rose-500 to-pink-600',
+        bio: 'UX researcher and Design Thinking facilitator. Mentoring students on UI portfolios, human-centered product design, and case studies.'
+      },
+      {
+        id: 'm7',
+        name: 'Karthik Iyer',
+        role: 'Research Scholar / TA',
+        title: 'M.Tech TA, Mechanical',
+        dept: 'Mechanical',
+        topics: ['Academics', 'Research'],
+        status: 'Available Now',
+        buildingId: 'science-labs',
+        office: 'Science Labs, CAD Studio',
+        hours: 'Mon–Fri · 2:30 PM – 4:00 PM',
+        initials: 'KI',
+        color: 'from-slate-600 to-slate-800',
+        bio: 'Experienced in SolidWorks, FEA simulations, and 3D printing. Available for lab equipment onboarding and Formula Student guidance.'
+      },
+      {
+        id: 'm8',
+        name: 'Diya Sharma',
+        role: 'Senior Peer Mentor',
+        title: 'Student Council VP',
+        dept: 'Design',
+        topics: ['Clubs', 'Placements', 'Academics'],
+        status: 'Available Now',
+        buildingId: 'student-union',
+        office: 'Student Union, Club Room B',
+        hours: 'Mon, Wed, Fri · 5:00 PM – 6:30 PM',
+        initials: 'DS',
+        color: 'from-violet-500 to-indigo-600',
+        bio: 'Passionate about student life, event management, and balancing academics with clubs. Happy to help first-years settle into campus!'
+      },
+      {
+        id: 'm9',
+        name: 'Arjun Patel',
+        role: 'Senior Peer Mentor',
+        title: 'Data Science Lead',
+        dept: 'Data Science',
+        topics: ['AI/ML', 'Placements'],
+        status: 'Away',
+        buildingId: 'cs-center',
+        office: 'CS Center, Lab 305',
+        hours: 'Tue & Thu · 3:00 PM – 5:00 PM',
+        initials: 'AP',
+        color: 'from-sky-500 to-cyan-600',
+        bio: 'Built end-to-end MLOps pipelines and published two conference demos. Happy to chat about internships and portfolio projects.'
+      }
+    ];
+
+    // ---------------- STATE ----------------
+    let activeTab = 'map';
+    let mapCategory = 'All';
+    let dirCategory = 'All';
+    let selectedBuildingId = null;
+    let startPointId = 'gate';
+    let mapZoom = 1;
+    let mapPan = { x: 0, y: 0 };
+    let historyFilter = 'All';
+    const HISTORY_STORAGE_KEY = 'campuscompass_history_v1';
+
+    function getDefaultHistory() {
+      const now = Date.now();
+      return [
+        {
+          id: 'h-seed-1',
+          type: 'route',
+          fromId: 'gate',
+          fromName: 'Main Gate',
+          buildingId: 'library',
+          buildingName: 'Central Library',
+          meters: 315,
+          minutes: 4,
+          timestamp: now - 1000 * 60 * 35
+        },
+        {
+          id: 'h-seed-2',
+          type: 'mentor',
+          mentorId: 'm1',
+          mentorName: 'Dr. Ananya Rao',
+          dept: 'Computer Science',
+          topic: 'AI/ML',
+          status: 'Upcoming',
+          sessionTime: 'Tomorrow · 2:30 PM',
+          timestamp: now - 1000 * 60 * 110
+        },
+        {
+          id: 'h-seed-3',
+          type: 'search',
+          query: 'Robotics Lab',
+          timestamp: now - 1000 * 60 * 190
+        },
+        {
+          id: 'h-seed-4',
+          type: 'route',
+          fromId: 'union',
+          fromName: 'Student Union & Cafeteria',
+          buildingId: 'cs-center',
+          buildingName: 'Engineering & CS Center',
+          meters: 380,
+          minutes: 5,
+          timestamp: now - 1000 * 60 * 60 * 22
+        },
+        {
+          id: 'h-seed-5',
+          type: 'mentor',
+          mentorId: 'm2',
+          mentorName: 'Rohan Kulkarni',
+          dept: 'Computer Science',
+          topic: 'Placements',
+          status: 'Completed',
+          sessionTime: 'Dec 21 · 4:00 PM',
+          timestamp: now - 1000 * 60 * 60 * 44
+        }
+      ];
+    }
+
+    let activityHistory = loadHistory();
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (err) {
+        console.warn('Could not load history from localStorage:', err);
+      }
+      const seeded = getDefaultHistory();
+      saveHistory(seeded);
+      return seeded;
+    }
+
+    function saveHistory(list = activityHistory) {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(list));
+      } catch (err) {
+        console.warn('Could not save history to localStorage:', err);
+      }
+    }
+
+    function addHistoryEntry(entry) {
+      const newEntry = {
+        id: 'h-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        timestamp: Date.now(),
+        ...entry
+      };
+
+      // Deduplicate consecutive identical entries (same route, mentor view, or search)
+      activityHistory = activityHistory.filter(item => {
+        if (item.type !== newEntry.type) return true;
+        if (item.type === 'route') return !(item.buildingId === newEntry.buildingId && item.fromId === newEntry.fromId);
+        if (item.type === 'search') return item.query.toLowerCase() !== newEntry.query.toLowerCase();
+        if (item.type === 'mentor' && newEntry.status === 'Viewed') return !(item.mentorId === newEntry.mentorId && item.status === 'Viewed');
+        return true;
+      });
+
+      activityHistory.unshift(newEntry);
+      if (activityHistory.length > 50) activityHistory = activityHistory.slice(0, 50);
+      saveHistory();
+      updateCounts();
+      if (activeTab === 'history') renderHistoryScreen();
+    }
+
+    function formatRelativeTime(ts) {
+      const diffSec = Math.floor((Date.now() - ts) / 1000);
+      if (diffSec < 60) return 'Just now';
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin} min ago`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr} hr${diffHr > 1 ? 's' : ''} ago`;
+      const diffDays = Math.floor(diffHr / 24);
+      if (diffDays === 1) return 'Yesterday';
+      if (diffDays < 7) return `${diffDays} days ago`;
+      return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    }
+
+    // ---------------- INITIALIZATION ----------------
+    document.addEventListener('DOMContentLoaded', () => {
+      updateClock();
+      setInterval(updateClock, 30000);
+
+      renderTrees();
+      populateStartingPointDropdown();
+      renderCategoryPills();
+      renderMapBuildings();
+      renderLocationsDirectory();
+      renderMentorsDirectory();
+      renderHistoryScreen();
+      setupEventListeners();
+      updateCounts();
+      switchTab('map');
+    });
+
+    function updateClock() {
+      const el = document.getElementById('live-clock');
+      if (!el) return;
+      const now = new Date();
+      el.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function updateCounts() {
+      document.getElementById('tab-loc-count').textContent = BUILDINGS.length;
+      document.getElementById('tab-mentor-count').textContent = MENTORS.length;
+      const online = MENTORS.filter(m => m.status === 'Available Now').length;
+      document.getElementById('available-mentor-count').textContent = online;
+      const hCount = document.getElementById('tab-history-count');
+      if (hCount) hCount.textContent = activityHistory.length;
+    }
+
+    // ---------------- TABS ----------------
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`view-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      if (tabName === 'history') renderHistoryScreen();
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = `nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap ${
+          isActive
+            ? 'border-indigo-600 text-indigo-700 bg-indigo-50/40'
+            : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+        }`;
+      });
+    }
+
+    // ---------------- SVG MAP RENDERING ----------------
+    function renderTrees() {
+      const group = document.getElementById('campus-trees');
+      const coords = [
+        [235, 195], [260, 225], [220, 255], [250, 390], [295, 395],
+        [585, 385], [645, 365], [705, 225], [740, 260], [720, 395],
+        [765, 455], [790, 420], [115, 480], [95, 510], [175, 470],
+        [435, 555], [555, 555], [385, 195], [655, 190], [785, 90], [160, 95]
+      ];
+      group.innerHTML = coords.map(([x, y], i) => {
+        const r = i % 3 === 0 ? 13 : 10;
+        const fill = i % 2 === 0 ? '#86bf7e' : '#6fa868';
+        return `<g>
+          <circle cx="${x + 2}" cy="${y + 3}" r="${r}" fill="#3b5e36" opacity="0.18"/>
+          <circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>
+          <circle cx="${x - 3}" cy="${y - 3}" r="${r * 0.4}" fill="#b8e0b2" opacity="0.55"/>
+        </g>`;
+      }).join('');
+    }
+
+    function populateStartingPointDropdown() {
+      const sel = document.getElementById('start-point-select');
+      sel.innerHTML = Object.values(STARTING_NODES)
+        .map(n => `<option value="${n.id}" ${n.id === startPointId ? 'selected' : ''}>${n.name}</option>`)
+        .join('');
+    }
+
+    function renderCategoryPills() {
+      const mapWrap = document.getElementById('map-category-filters');
+      const dirWrap = document.getElementById('dir-category-filters');
+
+      const pillHtml = (cat, active) => `
+        <button data-cat="${cat}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap border ${
+          active
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-200'
+            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+        }">${cat}</button>
+      `;
+
+      mapWrap.innerHTML = CATEGORIES.map(c => pillHtml(c, c === mapCategory)).join('');
+      dirWrap.innerHTML = CATEGORIES.map(c => pillHtml(c, c === dirCategory)).join('');
+
+      mapWrap.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          mapCategory = btn.dataset.cat;
+          renderCategoryPills();
+          renderMapBuildings();
         });
+      });
 
-        // ------------------------------------------------------------------
-        // 5. NAVIGATION & TABS
-        // ------------------------------------------------------------------
-        function switchTab(tab) {
-            state.activeTab = tab;
-            ['map', 'mentors', 'saved'].forEach(t => {
-                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
-            });
+      dirWrap.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          dirCategory = btn.dataset.cat;
+          renderCategoryPills();
+          renderLocationsDirectory();
+        });
+      });
+    }
 
-            // Desktop tabs styling
-            document.querySelectorAll('.nav-tab').forEach(btn => {
-                const isActive = btn.dataset.tab === tab;
-                btn.classList.toggle('bg-white', isActive);
-                btn.classList.toggle('text-indigo-700', isActive);
-                btn.classList.toggle('shadow-sm', isActive);
-                btn.classList.toggle('text-slate-600', !isActive);
-            });
+    function renderMapBuildings() {
+      const layer = document.getElementById('buildings-layer');
+      layer.innerHTML = BUILDINGS.map(b => {
+        const style = CATEGORY_STYLES[b.category];
+        const isDimmed = mapCategory !== 'All' && b.category !== mapCategory;
+        const isSelected = selectedBuildingId === b.id;
+        const cx = b.x + b.w / 2;
+        const cy = b.y + b.h / 2;
+        const mentorsHere = MENTORS.filter(m => m.buildingId === b.id).length;
 
-            // Mobile bottom nav styling
-            document.querySelectorAll('.mobile-nav-tab').forEach(btn => {
-                const isActive = btn.dataset.tab === tab;
-                btn.classList.toggle('text-indigo-600', isActive);
-                btn.classList.toggle('text-slate-500', !isActive);
-            });
+        return `
+          <g class="map-building ${isDimmed ? 'dimmed' : ''}" onclick="selectBuilding('${b.id}')" filter="url(#bldgShadow)">
+            <!-- Roof / Main Footprint -->
+            <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="12"
+              fill="${style.fill}" stroke="${isSelected ? '#0f172a' : '#ffffff'}" stroke-width="${isSelected ? '3.5' : '2.5'}"/>
+            <!-- Inner Architectural Detail -->
+            <rect x="${b.x + 8}" y="${b.y + 8}" width="${b.w - 16}" height="${b.h - 16}" rx="7"
+              fill="${style.roof}" opacity="0.55"/>
+            <!-- Open / Closed status dot -->
+            <circle cx="${b.x + b.w - 14}" cy="${b.y + 14}" r="4.5" fill="${b.open ? '#4ade80' : '#f87171'}" stroke="#fff" stroke-width="1.5"/>
+            <!-- Building Name -->
+            <text x="${cx}" y="${cy + 1}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff" pointer-events="none">${b.shortName}</text>
+            <text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="9" font-weight="500" fill="#f8fafc" opacity="0.9" pointer-events="none">${b.category}${mentorsHere ? ` · ${mentorsHere} mentor${mentorsHere > 1 ? 's' : ''}` : ''}</text>
+          </g>
+        `;
+      }).join('');
+    }
 
-            if (tab === 'saved') renderSavedView();
-            lucide.createIcons();
+    // Compute a clean Manhattan/walkway-aligned path along campus roads
+    function computeWalkwayPath(start, end) {
+      const pts = [];
+      pts.push([start.x, start.y]);
+
+      // Snap near ring road coordinates: x in {180, 490, 820}, y in {140, 330, 510}
+      const roadY = (y) => {
+        if (y < 235) return 140;
+        if (y < 420) return 330;
+        return 510;
+      };
+      const roadX = (x) => {
+        if (x < 335) return 180;
+        if (x < 655) return 490;
+        return 820;
+      };
+
+      const sY = start.id === 'gate' ? 510 : roadY(start.y);
+      const sX = start.id === 'gate' ? 490 : roadX(start.x);
+      const eY = roadY(end.doorY);
+      const eX = roadX(end.doorX);
+
+      pts.push([sX, sY]);
+      if (sX !== eX && sY !== eY) {
+        // Prefer going via central avenue (490) or ring
+        if (Math.abs(sX - 490) < 10 || Math.abs(eX - 490) < 10) {
+          pts.push([490, sY]);
+          pts.push([490, eY]);
+        } else {
+          pts.push([sX, eY]);
         }
+      }
+      pts.push([eX, eY]);
+      pts.push([end.doorX, end.doorY]);
 
-        function updateSavedBadges() {
-            const count = state.bookings.length + state.bookmarks.length;
-            const dBadge = document.getElementById('savedBadgeDesktop');
-            const mBadge = document.getElementById('savedBadgeMobile');
-            if (count > 0) {
-                dBadge.textContent = count;
-                dBadge.classList.remove('hidden');
-                mBadge.textContent = count;
-                mBadge.classList.remove('hidden');
-            } else {
-                dBadge.classList.add('hidden');
-                mBadge.classList.add('hidden');
-            }
-        }
+      // Remove consecutive duplicates
+      return pts.filter((p, i) => i === 0 || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
+    }
 
-        // ------------------------------------------------------------------
-        // 6. GLOBAL SEARCH
-        // ------------------------------------------------------------------
-        function handleGlobalSearch(query) {
-            const resultsEl = document.getElementById('globalSearchResults');
-            const clearBtn = document.getElementById('clearSearchBtn');
-            const q = query.trim().toLowerCase();
+    function calcDistance(pts) {
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) {
+        total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      }
+      // Scale factor: 1 SVG unit ~ 0.65 meters
+      const meters = Math.max(40, Math.round(total * 0.65));
+      const minutes = Math.max(1, Math.round(meters / 75));
+      return { meters, minutes };
+    }
 
-            clearBtn.classList.toggle('hidden', q.length === 0);
+    function drawRouteToBuilding(b) {
+      const routeLayer = document.getElementById('route-layer');
+      const start = STARTING_NODES[startPointId] || STARTING_NODES.gate;
+      const pts = computeWalkwayPath(start, b);
+      const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
 
-            if (!q) {
-                resultsEl.classList.add('hidden');
-                return;
-            }
+      routeLayer.innerHTML = `
+        <!-- Soft glow behind route -->
+        <path d="${d}" fill="none" stroke="#6366f1" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.22"/>
+        <!-- Animated dashed line -->
+        <path d="${d}" fill="none" stroke="#4338ca" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" class="route-path-animated"/>
+        <!-- Starting Point Marker -->
+        <g transform="translate(${start.x}, ${start.y})">
+          <circle r="10" fill="#10b981" stroke="#fff" stroke-width="3"/>
+          <circle r="4" fill="#fff"/>
+        </g>
+        <!-- Destination Pin with Pulse -->
+        <g transform="translate(${b.doorX}, ${b.doorY})">
+          <circle r="12" fill="#4f46e5" class="pin-pulse"/>
+          <circle r="8" fill="#4f46e5" stroke="#fff" stroke-width="3"/>
+        </g>
+      `;
 
-            const matchedLocs = campusLocations.filter(l => 
-                l.name.toLowerCase().includes(q) || 
-                l.category.toLowerCase().includes(q) ||
-                l.facilities.some(f => f.toLowerCase().includes(q))
-            ).slice(0, 4);
+      return calcDistance(pts);
+    }
 
-            const matchedMentors = mentorsData.filter(m => 
-                m.name.toLowerCase().includes(q) ||
-                m.dept.toLowerCase().includes(q) ||
-                m.role.toLowerCase().includes(q) ||
-                m.tags.some(t => t.toLowerCase().includes(q))
-            ).slice(0, 4);
+    function selectBuilding(id) {
+      selectedBuildingId = id;
+      const b = BUILDINGS.find(item => item.id === id);
+      if (!b) return;
 
-            if (matchedLocs.length === 0 && matchedMentors.length === 0) {
-                resultsEl.innerHTML = `<div class="p-4 text-center text-sm text-slate-500">No matches found for "${query}"</div>`;
-            } else {
-                let html = '';
-                if (matchedLocs.length > 0) {
-                    html += `<div class="px-3 py-2 bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Campus Locations</div>`;
-                    html += matchedLocs.map(loc => `
-                        <button onclick="jumpToLocation('${loc.id}'); clearGlobalSearch();" class="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-indigo-50/60 transition-colors text-left border-b border-slate-100">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${CATEGORIES[loc.category].color}"></span>
-                                <div class="truncate">
-                                    <div class="text-sm font-semibold text-slate-800 truncate">${loc.name}</div>
-                                    <div class="text-[11px] text-slate-500">${loc.category} • ${loc.hours}</div>
-                                </div>
-                            </div>
-                            <span class="text-xs font-semibold text-indigo-600 shrink-0 ml-2">View →</span>
-                        </button>
-                    `).join('');
-                }
-                if (matchedMentors.length > 0) {
-                    html += `<div class="px-3 py-2 bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Mentors</div>`;
-                    html += matchedMentors.map(m => `
-                        <button onclick="switchTab('mentors'); document.getElementById('mentorSearchInput').value='${m.name}'; renderMentors(); clearGlobalSearch();" class="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-indigo-50/60 transition-colors text-left border-b border-slate-100 last:border-0">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="w-7 h-7 rounded-lg ${m.color} text-[11px] font-bold flex items-center justify-center shrink-0">${m.initials}</div>
-                                <div class="truncate">
-                                    <div class="text-sm font-semibold text-slate-800 truncate">${m.name}</div>
-                                    <div class="text-[11px] text-slate-500">${m.role} • ${m.dept} • ${m.tags.slice(0,2).join(', ')}</div>
-                                </div>
-                            </div>
-                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${m.status === 'Available Now' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'} shrink-0 ml-2">${m.status}</span>
-                        </button>
-                    `).join('');
-                }
-                resultsEl.innerHTML = html;
-            }
-            resultsEl.classList.remove('hidden');
-        }
+      renderMapBuildings();
+      const { meters, minutes } = drawRouteToBuilding(b);
+      const startNode = STARTING_NODES[startPointId] || STARTING_NODES.gate;
+      const startName = startNode.name;
+      const mentorsHere = MENTORS.filter(m => m.buildingId === b.id);
+      const style = CATEGORY_STYLES[b.category];
 
-        function clearGlobalSearch() {
-            document.getElementById('globalSearchInput').value = '';
-            document.getElementById('globalSearchResults').classList.add('hidden');
-            document.getElementById('clearSearchBtn').classList.add('hidden');
-        }
+      // Automatically log route/location view to History
+      addHistoryEntry({
+        type: 'route',
+        fromId: startNode.id,
+        fromName: startName,
+        buildingId: b.id,
+        buildingName: b.name,
+        meters,
+        minutes
+      });
 
-        // ------------------------------------------------------------------
-        // 7. INTERACTIVE CAMPUS MAP LOGIC
-        // ------------------------------------------------------------------
-        function populateStartDropdown() {
-            const select = document.getElementById('startLocationSelect');
-            select.innerHTML = campusLocations.map(l => 
-                `<option value="${l.id}" ${l.id === state.startLocationId ? 'selected' : ''}>${l.name}</option>`
-            ).join('');
-        }
+      const card = document.getElementById('map-detail-card');
+      card.classList.remove('hidden');
+      card.innerHTML = `
+        <div class="bg-gradient-to-r from-indigo-600 to-indigo-800 px-4 py-3 text-white flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-white/20">${b.category}</span>
+              <span class="text-[10px] font-semibold flex items-center gap-1 ${b.open ? 'text-emerald-300' : 'text-rose-200'}">
+                <span class="w-1.5 h-1.5 rounded-full ${b.open ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
+                ${b.open ? 'Open Now' : 'Closed'}
+              </span>
+            </div>
+            <h3 class="text-base font-bold mt-1 leading-snug">${b.name}</h3>
+          </div>
+          <button onclick="closeMapDetail()" class="p-1 rounded-lg hover:bg-white/20 transition" title="Close">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
 
-        function updateStartLocation(locId) {
-            state.startLocationId = locId;
-            if (state.navTargetId) {
-                navigateToLocation(state.navTargetId);
-            } else {
-                renderMapSvg();
-            }
-        }
+        <div class="p-4 space-y-3 max-h-[340px] overflow-y-auto">
+          <!-- Route Stats Banner -->
+          <div class="flex items-center justify-between bg-indigo-50 border border-indigo-100 rounded-xl px-3.5 py-2.5">
+            <div class="text-xs text-slate-600">
+              <span class="block text-[10px] uppercase font-bold text-indigo-500">Walking Route</span>
+              <span class="font-semibold text-slate-800">From ${startName}</span>
+            </div>
+            <div class="text-right">
+              <span class="block text-sm font-extrabold text-indigo-700">${minutes} min</span>
+              <span class="text-[11px] text-slate-500">${meters} m</span>
+            </div>
+          </div>
 
-        function applyMapQuickFilter(filter) {
-            state.mapFilter = filter;
-            document.querySelectorAll('.map-filter-pill').forEach(btn => {
-                const active = btn.dataset.filter === filter;
-                btn.classList.toggle('bg-indigo-600', active);
-                btn.classList.toggle('text-white', active);
-                btn.classList.toggle('shadow-sm', active);
-                btn.classList.toggle('bg-slate-100', !active);
-                btn.classList.toggle('text-slate-600', !active);
-            });
-            renderMapSidebarList();
-            renderMapSvg();
-        }
+          <p class="text-xs text-slate-600 leading-relaxed">${b.description}</p>
 
-        function getFilteredLocations() {
-            return campusLocations.filter(loc => {
-                if (state.mapFilter === 'all') return true;
-                if (state.mapFilter === 'open') return loc.openNow;
-                return loc.tags.includes(state.mapFilter);
-            });
-        }
+          <!-- Key Details -->
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+              <span class="text-[10px] font-bold uppercase text-slate-400 block">Hours</span>
+              <span class="font-semibold text-slate-700">${b.hours}</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+              <span class="text-[10px] font-bold uppercase text-slate-400 block">Structure</span>
+              <span class="font-semibold text-slate-700">${b.floors}</span>
+            </div>
+          </div>
 
-        function renderMapSidebarList() {
-            const container = document.getElementById('mapLocationsList');
-            const filtered = getFilteredLocations();
+          <!-- Highlights -->
+          <div>
+            <span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider block mb-1.5">Inside This Building</span>
+            <div class="flex flex-wrap gap-1.5">
+              ${b.highlights.map(h => `<span class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">${h}</span>`).join('')}
+            </div>
+          </div>
 
-            container.innerHTML = filtered.map(loc => {
-                const cat = CATEGORIES[loc.category];
-                const isSelected = state.selectedLocationId === loc.id;
-                const isBookmarked = state.bookmarks.includes(loc.id);
-                const mentorCount = mentorsData.filter(m => m.locationId === loc.id).length;
-
-                return `
-                    <div onclick="selectLocation('${loc.id}')" class="p-3 rounded-xl border transition-all cursor-pointer ${isSelected ? 'border-indigo-500 bg-indigo-50/60 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${cat.color}"></span>
-                                    <h4 class="font-semibold text-sm text-slate-900 truncate">${loc.name}</h4>
-                                </div>
-                                <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-500">
-                                    <span class="font-medium ${loc.openNow ? 'text-emerald-600' : 'text-rose-500'}">${loc.openNow ? 'Open' : 'Closed'}</span>
-                                    <span>•</span>
-                                    <span>${loc.category}</span>
-                                    ${mentorCount > 0 ? `<span>•</span><span class="text-indigo-600 font-semibold">${mentorCount} mentor${mentorCount > 1 ? 's' : ''}</span>` : ''}
-                                </div>
-                            </div>
-                            <button onclick="event.stopPropagation(); toggleBookmark('${loc.id}')" class="p-1 rounded-lg hover:bg-white text-slate-400 hover:text-amber-500 transition-colors">
-                                <i data-lucide="bookmark" class="w-4 h-4 ${isBookmarked ? 'fill-amber-400 text-amber-500' : ''}"></i>
-                            </button>
-                        </div>
+          <!-- Mentors Located Here -->
+          ${mentorsHere.length ? `
+          <div class="pt-1">
+            <span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider block mb-1.5">Mentors Here (${mentorsHere.length})</span>
+            <div class="space-y-1.5">
+              ${mentorsHere.map(m => `
+                <button onclick="openMentorModal('${m.id}')" class="w-full flex items-center justify-between gap-2 p-2 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 transition text-left">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-7 h-7 rounded-full bg-gradient-to-br ${m.color} text-white text-[10px] font-bold flex items-center justify-center shrink-0">${m.initials}</div>
+                    <div class="min-w-0">
+                      <span class="block text-xs font-semibold text-slate-800 truncate">${m.name}</span>
+                      <span class="block text-[10px] text-slate-500 truncate">${m.office}</span>
                     </div>
-                `;
-            }).join('');
-            lucide.createIcons();
-        }
+                  </div>
+                  <span class="text-[10px] font-semibold text-indigo-600 shrink-0">View →</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>` : ''}
 
-        function renderMapSvg() {
-            const buildingsLayer = document.getElementById('svgBuildingsLayer');
-            const pinsLayer = document.getElementById('svgPinsLayer');
-            const pathLayer = document.getElementById('svgPathLayer');
-            const filteredIds = new Set(getFilteredLocations().map(l => l.id));
+          <!-- Actions -->
+          <div class="flex items-center gap-2 pt-1">
+            <button onclick="showToast('Directions sent to your quick bar: Walk ${minutes} min to ${b.shortName}', 'success')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2.5 px-3 rounded-xl shadow-sm transition">
+              Start Navigation
+            </button>
+            <button onclick="closeMapDetail()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+              Clear
+            </button>
+          </div>
+        </div>
+      `;
+    }
 
-            // Render building rectangles
-            buildingsLayer.innerHTML = campusLocations.map(loc => {
-                const isDimmed = !filteredIds.has(loc.id);
-                const isSelected = state.selectedLocationId === loc.id;
-                const cat = CATEGORIES[loc.category];
-                const bx = loc.x - loc.w / 2;
-                const by = loc.y - loc.h / 2;
+    function closeMapDetail() {
+      selectedBuildingId = null;
+      document.getElementById('map-detail-card').classList.add('hidden');
+      document.getElementById('route-layer').innerHTML = '';
+      renderMapBuildings();
+    }
 
-                return `
-                    <g onclick="selectLocation('${loc.id}')" class="cursor-pointer transition-opacity duration-200" style="opacity: ${isDimmed ? 0.25 : 1}">
-                        <!-- Soft shadow -->
-                        <rect x="${bx + 3}" y="${by + 5}" width="${loc.w}" height="${loc.h}" rx="12" fill="#0f172a" opacity="0.08" />
-                        <!-- Building top -->
-                        <rect x="${bx}" y="${by}" width="${loc.w}" height="${loc.h}" rx="12" 
-                            fill="${isSelected ? '#eef2ff' : '#ffffff'}" 
-                            stroke="${isSelected ? '#4f46e5' : cat.color}" 
-                            stroke-width="${isSelected ? 3 : 1.8}" />
-                        <!-- Building Short Label -->
-                        <text x="${loc.x}" y="${loc.y + 18}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">${loc.shortName}</text>
-                    </g>
-                `;
-            }).join('');
+    // Zoom & Reset Controls
+    function zoomMap(delta) {
+      mapZoom = Math.min(2.2, Math.max(0.85, +(mapZoom + delta).toFixed(2)));
+      applyMapTransform();
+    }
 
-            // Render clickable pins
-            pinsLayer.innerHTML = campusLocations.map(loc => {
-                const isDimmed = !filteredIds.has(loc.id);
-                const isSelected = state.selectedLocationId === loc.id;
-                const isStart = state.startLocationId === loc.id;
-                const cat = CATEGORIES[loc.category];
+    function resetMapView() {
+      mapZoom = 1;
+      mapPan = { x: 0, y: 0 };
+      applyMapTransform();
+    }
 
-                return `
-                    <g onclick="selectLocation('${loc.id}')" class="cursor-pointer" style="opacity: ${isDimmed ? 0.25 : 1}">
-                        ${(isSelected || isStart) ? `<circle cx="${loc.x}" cy="${loc.y - 8}" r="14" fill="${isStart ? '#10b981' : cat.color}" class="pin-pulse" />` : ''}
-                        <circle cx="${loc.x}" cy="${loc.y - 8}" r="${isSelected ? 12 : 9.5}" fill="${cat.color}" stroke="#ffffff" stroke-width="2.5" />
-                        ${isStart ? `<circle cx="${loc.x}" cy="${loc.y - 8}" r="3.5" fill="#10b981" stroke="#fff" stroke-width="1.5" />` : `<circle cx="${loc.x}" cy="${loc.y - 8}" r="3" fill="#ffffff" />`}
-                    </g>
-                `;
-            }).join('');
+    function applyMapTransform() {
+      const svg = document.getElementById('campus-svg');
+      svg.style.transform = `translate(${mapPan.x}px, ${mapPan.y}px) scale(${mapZoom})`;
+    }
 
-            // Render Walking Path if active
-            if (state.navTargetId) {
-                const start = campusLocations.find(l => l.id === state.startLocationId);
-                const end = campusLocations.find(l => l.id === state.navTargetId);
-                if (start && end && start.id !== end.id) {
-                    // Clean Manhattan/orthogonal path routed through Central Quad / main avenues
-                    const midY = (start.y === end.y) ? start.y : 308;
-                    const pathD = `M ${start.x} ${start.y} L ${start.x} ${midY} L ${end.x} ${midY} L ${end.x} ${end.y}`;
-                    pathLayer.innerHTML = `
-                        <path d="${pathD}" fill="none" stroke="#4f46e5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.2" />
-                        <path d="${pathD}" fill="none" stroke="#4f46e5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="animate-path" />
-                        <circle cx="${start.x}" cy="${start.y}" r="6" fill="#10b981" stroke="#fff" stroke-width="2" />
-                        <circle cx="${end.x}" cy="${end.y}" r="6" fill="#4f46e5" stroke="#fff" stroke-width="2" />
-                    `;
-                } else {
-                    pathLayer.innerHTML = '';
-                }
-            } else {
-                pathLayer.innerHTML = '';
-            }
-        }
+    // ---------------- LOCATIONS DIRECTORY ----------------
+    function renderLocationsDirectory() {
+      const query = (document.getElementById('location-search')?.value || '').toLowerCase().trim();
+      const filtered = BUILDINGS.filter(b => {
+        const matchCat = dirCategory === 'All' || b.category === dirCategory;
+        const matchText = !query ||
+          b.name.toLowerCase().includes(query) ||
+          b.description.toLowerCase().includes(query) ||
+          b.highlights.some(h => h.toLowerCase().includes(query));
+        return matchCat && matchText;
+      });
 
-        function selectLocation(locId) {
-            state.selectedLocationId = locId;
-            const loc = campusLocations.find(l => l.id === locId);
-            state.activeFloorLevel = loc.floors[0].level;
-            renderMapSvg();
-            renderMapSidebarList();
-            renderLocationDetailCard(loc);
-        }
+      const grid = document.getElementById('locations-grid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500 text-sm">No campus locations match your search.</div>`;
+        return;
+      }
 
-        function renderLocationDetailCard(loc) {
-            const card = document.getElementById('locationDetailCard');
-            const cat = CATEGORIES[loc.category];
-            const isBookmarked = state.bookmarks.includes(loc.id);
-            const activeFloor = loc.floors.find(f => f.level === state.activeFloorLevel) || loc.floors[0];
-            const mentorsHere = mentorsData.filter(m => m.locationId === loc.id);
+      grid.innerHTML = filtered.map(b => {
+        const style = CATEGORY_STYLES[b.category];
+        const mentorsCount = MENTORS.filter(m => m.buildingId === b.id).length;
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-indigo-200 transition p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border ${style.badge}">
+                  <span class="w-1.5 h-1.5 rounded-full ${style.dot}"></span>
+                  ${b.category}
+                </span>
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold ${b.open ? 'text-emerald-700' : 'text-rose-600'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${b.open ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
+                  ${b.open ? 'Open' : 'Closed'}
+                </span>
+              </div>
 
-            card.innerHTML = `
-                <div class="p-4">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${cat.bg} ${cat.text} border ${cat.border}">${loc.category}</span>
-                                <span class="text-[11px] font-semibold ${loc.openNow ? 'text-emerald-600' : 'text-rose-500'}">● ${loc.openNow ? 'Open Now' : 'Closed'}</span>
-                            </div>
-                            <h3 class="font-bold text-slate-900 text-base leading-tight">${loc.name}</h3>
-                            <p class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
-                                <i data-lucide="clock" class="w-3 h-3"></i> ${loc.hours}
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <button onclick="toggleBookmark('${loc.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-amber-500 transition-colors" title="Bookmark">
-                                <i data-lucide="bookmark" class="w-4 h-4 ${isBookmarked ? 'fill-amber-400 text-amber-500' : ''}"></i>
-                            </button>
-                            <button onclick="closeLocationDetail()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors">
-                                <i data-lucide="x" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                    </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">${b.name}</h3>
+                <p class="text-xs text-slate-500 mt-0.5">${b.floors} · ${b.hours}</p>
+              </div>
 
-                    <p class="text-xs text-slate-600 mt-2.5 leading-relaxed">${loc.description}</p>
+              <p class="text-xs text-slate-600 leading-relaxed">${b.description}</p>
 
-                    <!-- Floor Selector -->
-                    ${loc.floors.length > 1 ? `
-                        <div class="mt-3 pt-3 border-t border-slate-100">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Floor Guide</span>
-                                <div class="flex items-center gap-1">
-                                    ${loc.floors.map(f => `
-                                        <button onclick="setFloor('${loc.id}', '${f.level}')" class="px-2 py-0.5 rounded-md text-[11px] font-bold transition-all ${f.level === activeFloor.level ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${f.level}</button>
-                                    `).join('')}
-                                </div>
-                            </div>
-                            <p class="text-[11px] text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-100"><span class="font-semibold">${activeFloor.label}:</span> ${activeFloor.rooms}</p>
-                        </div>
-                    ` : ''}
+              <div class="flex flex-wrap gap-1.5">
+                ${b.highlights.map(h => `<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${h}</span>`).join('')}
+              </div>
+            </div>
 
-                    <!-- Facilities Chips -->
-                    <div class="flex flex-wrap gap-1.5 mt-3">
-                        ${loc.facilities.map(f => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-medium">${f}</span>`).join('')}
-                    </div>
+            <div class="flex items-center gap-2 pt-3 border-t border-slate-100">
+              <button onclick="navigateToBuildingOnMap('${b.id}')" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 px-3 rounded-xl transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                Show & Route on Map
+              </button>
+              ${mentorsCount ? `<span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-2 rounded-xl">${mentorsCount} mentor${mentorsCount > 1 ? 's' : ''}</span>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
 
-                    <!-- Mentors at this building -->
-                    ${mentorsHere.length > 0 ? `
-                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-                            <span class="text-[11px] font-semibold text-indigo-700">${mentorsHere.length} mentor${mentorsHere.length > 1 ? 's' : ''} based here</span>
-                            <button onclick="switchTab('mentors')" class="text-[11px] font-semibold text-indigo-600 hover:underline">View in Directory →</button>
-                        </div>
-                    ` : ''}
+    function navigateToBuildingOnMap(id) {
+      mapCategory = 'All';
+      renderCategoryPills();
+      switchTab('map');
+      setTimeout(() => selectBuilding(id), 80);
+    }
 
-                    <!-- Navigate Button -->
-                    <button onclick="navigateToLocation('${loc.id}')" class="w-full mt-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm shadow-indigo-200 transition-colors">
-                        <i data-lucide="navigation" class="w-4 h-4"></i>
-                        <span>Navigate Here</span>
-                    </button>
+    // ---------------- MENTORS DIRECTORY ----------------
+    function renderMentorsDirectory() {
+      const q = (document.getElementById('mentor-search')?.value || '').toLowerCase().trim();
+      const dept = document.getElementById('mentor-dept-filter')?.value || 'All';
+      const status = document.getElementById('mentor-status-filter')?.value || 'All';
+      const topic = document.getElementById('mentor-topic-filter')?.value || 'All';
+
+      const filtered = MENTORS.filter(m => {
+        const matchQ = !q ||
+          m.name.toLowerCase().includes(q) ||
+          m.title.toLowerCase().includes(q) ||
+          m.dept.toLowerCase().includes(q) ||
+          m.topics.some(t => t.toLowerCase().includes(q));
+        const matchDept = dept === 'All' || m.dept === dept;
+        const matchStatus = status === 'All' || m.status === status;
+        const matchTopic = topic === 'All' || m.topics.includes(topic);
+        return matchQ && matchDept && matchStatus && matchTopic;
+      });
+
+      const grid = document.getElementById('mentors-grid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500 text-sm">No mentors match your selected filters. Try resetting filters.</div>`;
+        return;
+      }
+
+      const statusBadge = (s) => {
+        if (s === 'Available Now') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (s === 'In Office Hours') return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-slate-100 text-slate-600 border-slate-200';
+      };
+
+      const statusDot = (s) => {
+        if (s === 'Available Now') return 'bg-emerald-500';
+        if (s === 'In Office Hours') return 'bg-amber-500';
+        return 'bg-slate-400';
+      };
+
+      grid.innerHTML = filtered.map(m => `
+        <article class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-indigo-200 transition p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${m.color} text-white font-bold text-sm flex items-center justify-center shadow-sm shrink-0">${m.initials}</div>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-slate-900 truncate">${m.name}</h3>
+                  <p class="text-xs text-slate-500 truncate">${m.title}</p>
+                  <span class="inline-block text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md mt-1">${m.role}</span>
                 </div>
-            `;
-            card.classList.remove('hidden');
-            lucide.createIcons();
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold text-[11px] ${statusBadge(m.status)}">
+                <span class="w-1.5 h-1.5 rounded-full ${statusDot(m.status)}"></span>
+                ${m.status}
+              </span>
+              <span class="text-slate-500 font-medium truncate">${m.dept}</span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${m.topics.map(t => `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700">${t}</span>`).join('')}
+            </div>
+
+            <p class="text-xs text-slate-500 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span class="truncate">${m.office}</span>
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 pt-3 border-t border-slate-100">
+            <button onclick="openMentorModal('${m.id}')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 px-3 rounded-xl transition">
+              View & Connect
+            </button>
+            <button onclick="navigateToBuildingOnMap('${m.buildingId}')" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition" title="Locate Office on Map">
+              Map
+            </button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function resetMentorFilters() {
+      document.getElementById('mentor-search').value = '';
+      document.getElementById('mentor-dept-filter').value = 'All';
+      document.getElementById('mentor-status-filter').value = 'All';
+      document.getElementById('mentor-topic-filter').value = 'All';
+      renderMentorsDirectory();
+    }
+
+    // ---------------- MENTOR MODAL ----------------
+    function openMentorModal(id) {
+      const m = MENTORS.find(x => x.id === id);
+      if (!m) return;
+
+      // Log mentor view in History
+      addHistoryEntry({
+        type: 'mentor',
+        mentorId: m.id,
+        mentorName: m.name,
+        dept: m.dept,
+        topic: m.topics[0] || 'Guidance',
+        status: 'Viewed',
+        sessionTime: m.hours
+      });
+
+      const modal = document.getElementById('mentor-modal');
+      const content = document.getElementById('mentor-modal-content');
+
+      content.innerHTML = `
+        <div class="bg-gradient-to-r ${m.color} px-6 py-5 text-white flex items-start justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur border border-white/30 font-extrabold text-lg flex items-center justify-center shrink-0">${m.initials}</div>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">${m.role}</span>
+              <h3 class="text-lg font-bold mt-1 leading-tight">${m.name}</h3>
+              <p class="text-xs text-white/90">${m.title} · ${m.dept}</p>
+            </div>
+          </div>
+          <button onclick="closeMentorModal()" class="p-1.5 rounded-xl hover:bg-white/20 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-5 overflow-y-auto">
+          <div>
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">About</h4>
+            <p class="text-sm text-slate-600 leading-relaxed">${m.bio}</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-3">
+              <span class="text-[10px] font-bold uppercase text-slate-400 block">Office Location</span>
+              <span class="font-semibold text-slate-800 block mt-0.5">${m.office}</span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-3">
+              <span class="text-[10px] font-bold uppercase text-slate-400 block">Office Hours</span>
+              <span class="font-semibold text-slate-800 block mt-0.5">${m.hours}</span>
+            </div>
+          </div>
+
+          <button onclick="closeMentorModal(); navigateToBuildingOnMap('${m.buildingId}')" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            Locate Office on Campus Map
+          </button>
+
+          <!-- Request Mentorship Form -->
+          <form onsubmit="submitMentorRequest(event, '${m.id}', '${m.name}')" class="pt-4 border-t border-slate-100 space-y-3">
+            <h4 class="text-xs font-bold text-slate-800">Send a Quick Message / Request Slot</h4>
+            <select id="mentor-req-topic" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100">
+              <option value="">Choose a topic...</option>
+              ${m.topics.map(t => `<option value="${t}">${t}</option>`).join('')}
+              <option value="General Guidance">General Guidance</option>
+            </select>
+            <textarea required rows="3" placeholder="Hi ${m.name.split(' ')[0]}, I'd love to chat about..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 resize-none"></textarea>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 rounded-xl shadow-sm transition">
+              Send Mentorship Request
+            </button>
+          </form>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeMentorModal() {
+      document.getElementById('mentor-modal').classList.add('hidden');
+    }
+
+    function submitMentorRequest(e, mentorId, mentorName) {
+      e.preventDefault();
+      const topic = document.getElementById('mentor-req-topic')?.value || 'General Guidance';
+      const mentor = MENTORS.find(x => x.id === mentorId);
+      addHistoryEntry({
+        type: 'mentor',
+        mentorId,
+        mentorName,
+        dept: mentor ? mentor.dept : 'Campus',
+        topic,
+        status: 'Upcoming',
+        sessionTime: 'Pending confirmation'
+      });
+      closeMentorModal();
+      showToast(`Request sent to ${mentorName}! Saved to your History.`, 'success');
+    }
+
+    // ---------------- HISTORY SCREEN ----------------
+    function renderHistoryScreen() {
+      const chipsWrap = document.getElementById('history-filter-chips');
+      const listWrap = document.getElementById('history-list');
+      const clearBtn = document.getElementById('clear-history-btn');
+      if (!chipsWrap || !listWrap) return;
+
+      const filters = [
+        { key: 'All', label: 'All', count: activityHistory.length },
+        { key: 'route', label: 'Routes', count: activityHistory.filter(i => i.type === 'route').length },
+        { key: 'mentor', label: 'Mentors', count: activityHistory.filter(i => i.type === 'mentor').length },
+        { key: 'search', label: 'Searches', count: activityHistory.filter(i => i.type === 'search').length }
+      ];
+
+      chipsWrap.innerHTML = filters.map(f => {
+        const active = historyFilter === f.key;
+        return `
+          <button onclick="setHistoryFilter('${f.key}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap border ${
+            active
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-200'
+              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+          }">
+            <span>${f.label}</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] ${active ? 'bg-white/25 text-white' : 'bg-slate-200/80 text-slate-600'}">${f.count}</span>
+          </button>
+        `;
+      }).join('');
+
+      if (clearBtn) {
+        clearBtn.disabled = activityHistory.length === 0;
+        clearBtn.classList.toggle('opacity-50', activityHistory.length === 0);
+        clearBtn.classList.toggle('cursor-not-allowed', activityHistory.length === 0);
+      }
+
+      const filtered = historyFilter === 'All'
+        ? activityHistory
+        : activityHistory.filter(item => item.type === historyFilter);
+
+      if (!filtered.length) {
+        listWrap.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-10 text-center space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                <path d="M3 3v5h5"></path>
+                <path d="M12 7v5l3 2"></path>
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-800">No history entries yet</h3>
+            <p class="text-xs text-slate-500">Explore campus buildings, connect with mentors, or search to see your activity here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const mentorStatusClass = (s) => {
+        if (s === 'Upcoming') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (s === 'Completed') return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        if (s === 'Cancelled') return 'bg-rose-50 text-rose-700 border-rose-200';
+        return 'bg-slate-100 text-slate-600 border-slate-200';
+      };
+
+      listWrap.innerHTML = filtered.map(item => {
+        const timeStr = formatRelativeTime(item.timestamp);
+
+        if (item.type === 'route') {
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-200 transition p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">Route</span>
+                    <span class="text-[11px] text-slate-400">${timeStr}</span>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-900 mt-1 truncate">${item.buildingName}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">From <span class="font-medium text-slate-700">${item.fromName}</span> · ${item.minutes} min walk (${item.meters} m)</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="routeAgainFromHistory('${item.fromId}', '${item.buildingId}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Route Again</button>
+                <button onclick="navigateToBuildingOnMap('${item.buildingId}')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold transition">Locate</button>
+                <button onclick="deleteHistoryItem('${item.id}')" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
         }
 
-        function setFloor(locId, level) {
-            state.activeFloorLevel = level;
-            const loc = campusLocations.find(l => l.id === locId);
-            renderLocationDetailCard(loc);
+        if (item.type === 'mentor') {
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-200 transition p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Mentor</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${mentorStatusClass(item.status)}">${item.status}</span>
+                    <span class="text-[11px] text-slate-400">${timeStr}</span>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-900 mt-1 truncate">${item.mentorName}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">${item.dept} · Topic: <span class="font-medium text-slate-700">${item.topic}</span> · ${item.sessionTime}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="openMentorModal('${item.mentorId}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">${item.status === 'Completed' ? 'Book Again' : 'View Mentor'}</button>
+                <button onclick="deleteHistoryItem('${item.id}')" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
         }
 
-        function closeLocationDetail() {
-            state.selectedLocationId = null;
-            document.getElementById('locationDetailCard').classList.add('hidden');
-            renderMapSvg();
-            renderMapSidebarList();
+        // Search entry
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-200 transition p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[10px] uppercase tracking-wider font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Search</span>
+                  <span class="text-[11px] text-slate-400">${timeStr}</span>
+                </div>
+                <h3 class="text-sm font-bold text-slate-900 mt-1 truncate">"${item.query}"</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Global campus directory search</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="rerunSearchFromHistory('${item.query.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 text-xs font-semibold transition">Search Again</button>
+              <button onclick="deleteHistoryItem('${item.id}')" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setHistoryFilter(key) {
+      historyFilter = key;
+      renderHistoryScreen();
+    }
+
+    function routeAgainFromHistory(fromId, buildingId) {
+      if (STARTING_NODES[fromId]) {
+        startPointId = fromId;
+        const sel = document.getElementById('start-point-select');
+        if (sel) sel.value = fromId;
+      }
+      navigateToBuildingOnMap(buildingId);
+    }
+
+    function rerunSearchFromHistory(query) {
+      const gs = document.getElementById('global-search');
+      gs.value = query;
+      gs.focus();
+      handleGlobalSearch();
+    }
+
+    function deleteHistoryItem(id) {
+      activityHistory = activityHistory.filter(i => i.id !== id);
+      saveHistory();
+      updateCounts();
+      renderHistoryScreen();
+      showToast('History item removed.', 'info');
+    }
+
+    function openClearHistoryModal() {
+      if (!activityHistory.length) return;
+      const modal = document.getElementById('clear-history-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeClearHistoryModal() {
+      const modal = document.getElementById('clear-history-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmClearHistory() {
+      activityHistory = [];
+      saveHistory();
+      updateCounts();
+      renderHistoryScreen();
+      closeClearHistoryModal();
+      showToast('All activity history cleared.', 'info');
+    }
+
+    // Explicitly expose modal handlers on window for inline onclick attributes
+    window.openClearHistoryModal = openClearHistoryModal;
+    window.closeClearHistoryModal = closeClearHistoryModal;
+    window.confirmClearHistory = confirmClearHistory;
+
+    // ---------------- GLOBAL SEARCH ----------------
+    function handleGlobalSearch() {
+      const input = document.getElementById('global-search');
+      const clearBtn = document.getElementById('clear-global-search');
+      const box = document.getElementById('global-search-results');
+      const q = input.value.toLowerCase().trim();
+
+      clearBtn.classList.toggle('hidden', !q);
+      if (!q) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const bMatches = BUILDINGS.filter(b =>
+        b.name.toLowerCase().includes(q) ||
+        b.category.toLowerCase().includes(q) ||
+        b.highlights.some(h => h.toLowerCase().includes(q))
+      ).slice(0, 4);
+
+      const mMatches = MENTORS.filter(m =>
+        m.name.toLowerCase().includes(q) ||
+        m.dept.toLowerCase().includes(q) ||
+        m.topics.some(t => t.toLowerCase().includes(q))
+      ).slice(0, 4);
+
+      if (!bMatches.length && !mMatches.length) {
+        box.innerHTML = `<div class="p-4 text-xs text-slate-500 text-center">No results found for "${input.value}".</div>`;
+        box.classList.remove('hidden');
+        return;
+      }
+
+      box.innerHTML = `
+        ${bMatches.length ? `<div class="px-3.5 py-2 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">Locations</div>` : ''}
+        ${bMatches.map(b => `
+          <button onclick="document.getElementById('global-search-results').classList.add('hidden'); navigateToBuildingOnMap('${b.id}')" class="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-indigo-50/60 transition text-left border-b border-slate-100 last:border-0">
+            <div>
+              <span class="block text-xs font-semibold text-slate-800">${b.name}</span>
+              <span class="block text-[11px] text-slate-500">${b.category} · ${b.hours}</span>
+            </div>
+            <span class="text-[10px] font-bold text-indigo-600">Route →</span>
+          </button>
+        `).join('')}
+        ${mMatches.length ? `<div class="px-3.5 py-2 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">Mentors</div>` : ''}
+        ${mMatches.map(m => `
+          <button onclick="document.getElementById('global-search-results').classList.add('hidden'); openMentorModal('${m.id}')" class="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-indigo-50/60 transition text-left border-b border-slate-100 last:border-0">
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 rounded-full bg-gradient-to-br ${m.color} text-white text-[10px] font-bold flex items-center justify-center">${m.initials}</div>
+              <div>
+                <span class="block text-xs font-semibold text-slate-800">${m.name}</span>
+                <span class="block text-[11px] text-slate-500">${m.role} · ${m.dept}</span>
+              </div>
+            </div>
+            <span class="text-[10px] font-bold text-emerald-600">${m.status}</span>
+          </button>
+        `).join('')}
+      `;
+      box.classList.remove('hidden');
+    }
+
+    // ---------------- TOAST HELPER ----------------
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'success' ? 'bg-slate-900 border-emerald-500/60' : 'bg-slate-900 border-indigo-400/60';
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl text-white text-xs font-medium shadow-xl border ${bg} modal-animate max-w-sm`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : 'bg-indigo-400'} shrink-0"></span><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 3600);
+    }
+
+    // ---------------- EVENT LISTENERS ----------------
+    function setupEventListeners() {
+      // Tab navigation
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Global search
+      const gs = document.getElementById('global-search');
+      gs.addEventListener('input', handleGlobalSearch);
+      gs.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && gs.value.trim()) {
+          addHistoryEntry({ type: 'search', query: gs.value.trim() });
         }
-
-        function navigateToLocation(targetId) {
-            if (targetId === state.startLocationId) {
-                showToast('You are already at this starting location!', 'info');
-                return;
-            }
-            state.navTargetId = targetId;
-            const start = campusLocations.find(l => l.id === state.startLocationId);
-            const end = campusLocations.find(l => l.id === targetId);
-
-            // Compute approximate walking distance & time
-            const pxDist = Math.abs(start.x - end.x) + Math.abs(start.y - end.y);
-            const meters = Math.max(60, Math.round(pxDist * 0.65));
-            const mins = Math.max(1, Math.round(meters / 75));
-
-            document.getElementById('navBannerRoute').textContent = `${start.shortName} → ${end.shortName}`;
-            document.getElementById('navBannerTime').textContent = `${mins} min walk`;
-            document.getElementById('navBannerDist').textContent = `${meters}m`;
-            document.getElementById('navBanner').classList.remove('hidden');
-
-            renderMapSvg();
-            showToast(`Route plotted to ${end.shortName} (${mins} min)`, 'success');
+      });
+      document.getElementById('clear-global-search').addEventListener('click', () => {
+        gs.value = '';
+        handleGlobalSearch();
+        gs.focus();
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#global-search') && !e.target.closest('#global-search-results')) {
+          document.getElementById('global-search-results').classList.add('hidden');
         }
+      });
 
-        function clearNavigation() {
-            state.navTargetId = null;
-            document.getElementById('navBanner').classList.add('hidden');
-            renderMapSvg();
+      // Starting point dropdown
+      document.getElementById('start-point-select').addEventListener('change', (e) => {
+        startPointId = e.target.value;
+        if (selectedBuildingId) {
+          selectBuilding(selectedBuildingId);
         }
+      });
 
-        function jumpToLocation(locId) {
-            switchTab('map');
-            selectLocation(locId);
-        }
+      // Directory & Mentor filters
+      document.getElementById('location-search').addEventListener('input', renderLocationsDirectory);
+      document.getElementById('mentor-search').addEventListener('input', renderMentorsDirectory);
+      document.getElementById('mentor-dept-filter').addEventListener('change', renderMentorsDirectory);
+      document.getElementById('mentor-status-filter').addEventListener('change', renderMentorsDirectory);
+      document.getElementById('mentor-topic-filter').addEventListener('change', renderMentorsDirectory);
 
-        function toggleBookmark(locId) {
-            const idx = state.bookmarks.indexOf(locId);
-            const loc = campusLocations.find(l => l.id === locId);
-            if (idx > -1) {
-                state.bookmarks.splice(idx, 1);
-                showToast(`Removed ${loc.shortName} from bookmarks`, 'info');
-            } else {
-                state.bookmarks.push(locId);
-                showToast(`Bookmarked ${loc.shortName}`, 'success');
-            }
-            renderMapSidebarList();
-            if (state.selectedLocationId === locId) renderLocationDetailCard(loc);
-            if (state.activeTab === 'saved') renderSavedView();
-            updateSavedBadges();
-        }
+      // Close modal on backdrop click
+      const mentorModal = document.getElementById('mentor-modal');
+      if (mentorModal) {
+        mentorModal.addEventListener('click', (e) => {
+          if (e.target.id === 'mentor-modal') closeMentorModal();
+        });
+      }
+      const clearHistoryModal = document.getElementById('clear-history-modal');
+      if (clearHistoryModal) {
+        clearHistoryModal.addEventListener('click', (e) => {
+          if (e.target.id === 'clear-history-modal') closeClearHistoryModal();
+        });
+      }
 
-        // ------------------------------------------------------------------
-        // 8. MENTOR FINDER DIRECTORY LOGIC
-        // ------------------------------------------------------------------
-        const depts = ['All', 'CS', 'ECE', 'Mechanical', 'Design', 'Business'];
-        const roles = ['All', 'Faculty', 'Senior Peer', 'Alumni'];
-        const allTags = ['All', 'AI/ML', 'Placements', 'Internships', 'Research', 'Robotics', 'Startups'];
+      // Simple Drag-to-Pan on Map Viewport
+      const vp = document.getElementById('map-viewport');
+      let dragging = false, startX = 0, startY = 0;
 
-        function initMentorFilterChips() {
-            document.getElementById('deptFilterChips').innerHTML = depts.map(d => 
-                `<button onclick="setMentorFilter('dept', '${d}')" data-dept="${d}" class="mentor-dept-chip shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${d === 'All' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${d}</button>`
-            ).join('');
-
-            document.getElementById('roleFilterChips').innerHTML = roles.map(r => 
-                `<button onclick="setMentorFilter('role', '${r}')" data-role="${r}" class="mentor-role-chip shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${r === 'All' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${r}</button>`
-            ).join('');
-
-            document.getElementById('tagFilterChips').innerHTML = allTags.map(t => 
-                `<button onclick="setMentorFilter('tag', '${t}')" data-tag="${t}" class="mentor-tag-chip shrink-0 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${t === 'All' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${t}</button>`
-            ).join('');
-        }
-
-        function setMentorFilter(type, value) {
-            state.mentorFilters[type] = value;
-            document.querySelectorAll(`.mentor-${type}-chip`).forEach(btn => {
-                const active = btn.dataset[type] === value;
-                btn.classList.toggle('bg-indigo-600', active);
-                btn.classList.toggle('text-white', active);
-                btn.classList.toggle('bg-slate-100', !active);
-                btn.classList.toggle('text-slate-600', !active);
-            });
-            renderMentors();
-        }
-
-        function toggleMentorAvailFilter() {
-            state.mentorFilters.availableOnly = !state.mentorFilters.availableOnly;
-            const btn = document.getElementById('availFilterBtn');
-            btn.classList.toggle('bg-emerald-600', state.mentorFilters.availableOnly);
-            btn.classList.toggle('text-white', state.mentorFilters.availableOnly);
-            btn.classList.toggle('bg-slate-100', !state.mentorFilters.availableOnly);
-            btn.classList.toggle('text-slate-600', !state.mentorFilters.availableOnly);
-            renderMentors();
-        }
-
-        function resetMentorFilters() {
-            state.mentorFilters = { dept: 'All', role: 'All', tag: 'All', availableOnly: false };
-            document.getElementById('mentorSearchInput').value = '';
-            initMentorFilterChips();
-            const btn = document.getElementById('availFilterBtn');
-            btn.classList.remove('bg-emerald-600', 'text-white');
-            btn.classList.add('bg-slate-100', 'text-slate-600');
-            renderMentors();
-        }
-
-        function renderMentors() {
-            const q = document.getElementById('mentorSearchInput').value.trim().toLowerCase();
-            const { dept, role, tag, availableOnly } = state.mentorFilters;
-
-            const filtered = mentorsData.filter(m => {
-                if (dept !== 'All' && m.dept !== dept) return false;
-                if (role !== 'All' && m.role !== role) return false;
-                if (tag !== 'All' && !m.tags.includes(tag)) return false;
-                if (availableOnly && m.status !== 'Available Now') return false;
-                if (q && !(m.name.toLowerCase().includes(q) || m.title.toLowerCase().includes(q) || m.office.toLowerCase().includes(q) || m.tags.some(t => t.toLowerCase().includes(q)))) return false;
-                return true;
-            });
-
-            document.getElementById('mentorCountText').textContent = `Showing ${filtered.length} of ${mentorsData.length} mentors`;
-            const isFiltered = dept !== 'All' || role !== 'All' || tag !== 'All' || availableOnly || q.length > 0;
-            document.getElementById('resetMentorFiltersBtn').classList.toggle('hidden', !isFiltered);
-
-            const grid = document.getElementById('mentorsGrid');
-            if (filtered.length === 0) {
-                grid.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500">No mentors match your selected filters. Try resetting filters.</div>`;
-                return;
-            }
-
-            grid.innerHTML = filtered.map(m => {
-                const statusBadge = m.status === 'Available Now' 
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                    : (m.status === 'Office Hours Today' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200');
-
-                return `
-                    <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between hover:shadow-md hover:border-indigo-200 transition-all">
-                        <div>
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-12 h-12 rounded-xl ${m.color} font-bold text-sm flex items-center justify-center shrink-0">${m.initials}</div>
-                                    <div class="min-w-0">
-                                        <h3 class="font-bold text-slate-900 text-sm truncate">${m.name}</h3>
-                                        <p class="text-xs text-slate-500 truncate">${m.role} • ${m.dept}</p>
-                                        <div class="flex items-center gap-1 mt-0.5 text-[11px] font-semibold text-amber-600">
-                                            <span>★ ${m.rating}</span>
-                                            <span class="text-slate-400 font-normal">(${m.sessions} sessions)</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge} shrink-0">${m.status}</span>
-                            </div>
-
-                            <p class="text-xs font-medium text-slate-700 mt-3">${m.title}</p>
-
-                            <!-- Expertise Tags -->
-                            <div class="flex flex-wrap gap-1.5 mt-2.5">
-                                ${m.tags.map(t => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-medium">${t}</span>`).join('')}
-                            </div>
-
-                            <!-- Office Location -->
-                            <div class="mt-3 flex items-center justify-between bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-100">
-                                <span class="text-[11px] text-slate-600 truncate pr-2">📍 ${m.office}</span>
-                                <button onclick="jumpToLocation('${m.locationId}')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 shrink-0 whitespace-nowrap">Locate →</button>
-                            </div>
-                        </div>
-
-                        <button onclick="openBookingModal('${m.id}')" class="w-full mt-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors shadow-sm shadow-indigo-100">
-                            Book Session
-                        </button>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // ------------------------------------------------------------------
-        // 9. BOOKING MODAL
-        // ------------------------------------------------------------------
-        function openBookingModal(mentorId) {
-            const m = mentorsData.find(x => x.id === mentorId);
-            state.bookingModalMentorId = mentorId;
-            state.selectedModalSlot = m.slots[0];
-
-            document.getElementById('modalMentorAvatar').textContent = m.initials;
-            document.getElementById('modalMentorAvatar').className = `w-11 h-11 rounded-xl font-bold flex items-center justify-center text-sm ${m.color}`;
-            document.getElementById('modalMentorName').textContent = m.name;
-            document.getElementById('modalMentorRole').textContent = `${m.role} • ${m.dept} • ${m.office}`;
-            document.getElementById('modalTopicNote').value = '';
-
-            renderModalSlots(m.slots);
-            document.getElementById('bookingModal').classList.remove('hidden');
-        }
-
-        function renderModalSlots(slots) {
-            document.getElementById('modalTimeSlots').innerHTML = slots.map(slot => {
-                const active = state.selectedModalSlot === slot;
-                return `<button type="button" onclick="selectModalSlot('${slot}')" class="py-2 px-2.5 rounded-xl border text-xs font-semibold transition-all ${active ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">${slot}</button>`;
-            }).join('');
-        }
-
-        function selectModalSlot(slot) {
-            state.selectedModalSlot = slot;
-            const m = mentorsData.find(x => x.id === state.bookingModalMentorId);
-            renderModalSlots(m.slots);
-        }
-
-        function closeBookingModal() {
-            document.getElementById('bookingModal').classList.add('hidden');
-        }
-
-        function confirmBooking(e) {
-            e.preventDefault();
-            const m = mentorsData.find(x => x.id === state.bookingModalMentorId);
-            const meetingType = document.querySelector('input[name="meetingType"]:checked').value;
-            const note = document.getElementById('modalTopicNote').value.trim();
-
-            state.bookings.unshift({
-                id: 'b-' + Date.now(),
-                mentorId: m.id,
-                slot: state.selectedModalSlot,
-                type: meetingType,
-                note: note || 'General mentorship & guidance'
-            });
-
-            closeBookingModal();
-            updateSavedBadges();
-            showToast(`Session booked with ${m.name} for ${state.selectedModalSlot}!`, 'success');
-        }
-
-        // ------------------------------------------------------------------
-        // 10. SAVED & SCHEDULE VIEW
-        // ------------------------------------------------------------------
-        function renderSavedView() {
-            document.getElementById('sessionCountPill').textContent = state.bookings.length;
-            document.getElementById('bookmarkCountPill').textContent = state.bookmarks.length;
-
-            const sessionsEl = document.getElementById('bookedSessionsList');
-            if (state.bookings.length === 0) {
-                sessionsEl.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">No upcoming mentor sessions yet. Browse the Mentor Directory to book one!</div>`;
-            } else {
-                sessionsEl.innerHTML = state.bookings.map(b => {
-                    const m = mentorsData.find(x => x.id === b.mentorId);
-                    return `
-                        <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-3">
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-10 h-10 rounded-xl ${m.color} font-bold text-xs flex items-center justify-center shrink-0">${m.initials}</div>
-                                    <div class="min-w-0">
-                                        <h4 class="font-bold text-slate-900 text-sm truncate">${m.name}</h4>
-                                        <p class="text-xs text-slate-500 truncate">${b.slot} • ${b.type}</p>
-                                    </div>
-                                </div>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 shrink-0">Confirmed</span>
-                            </div>
-                            <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100">"${b.note}"</p>
-                            <div class="flex items-center gap-2 pt-1">
-                                <button onclick="jumpToLocation('${m.locationId}')" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">Locate Office</button>
-                                <button onclick="cancelBooking('${b.id}')" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors">Cancel</button>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            const bookmarksEl = document.getElementById('bookmarkedLocationsList');
-            if (state.bookmarks.length === 0) {
-                bookmarksEl.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">No bookmarked campus locations yet. Tap the bookmark icon on any building!</div>`;
-            } else {
-                bookmarksEl.innerHTML = state.bookmarks.map(id => {
-                    const loc = campusLocations.find(l => l.id === id);
-                    const cat = CATEGORIES[loc.category];
-                    return `
-                        <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-3">
-                            <div>
-                                <div class="flex items-center justify-between">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${cat.bg} ${cat.text}">${loc.category}</span>
-                                    <button onclick="toggleBookmark('${loc.id}')" class="text-amber-500 hover:text-slate-400">
-                                        <i data-lucide="bookmark" class="w-4 h-4 fill-amber-400"></i>
-                                    </button>
-                                </div>
-                                <h4 class="font-bold text-slate-900 text-sm mt-2">${loc.name}</h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5">${loc.hours}</p>
-                            </div>
-                            <button onclick="jumpToLocation('${loc.id}')" class="w-full py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors">
-                                Open on Map →
-                            </button>
-                        </div>
-                    `;
-                }).join('');
-            }
-            lucide.createIcons();
-        }
-
-        function cancelBooking(bookingId) {
-            state.bookings = state.bookings.filter(b => b.id !== bookingId);
-            renderSavedView();
-            updateSavedBadges();
-            showToast('Session booking cancelled', 'info');
-        }
-
-        // ------------------------------------------------------------------
-        // 11. TOAST NOTIFICATIONS
-        // ------------------------------------------------------------------
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            const bg = type === 'success' ? 'bg-slate-900 text-white' : 'bg-indigo-900 text-white';
-            toast.className = `${bg} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2`;
-            toast.innerHTML = `<span>${type === 'success' ? '✅' : 'ℹ️'}</span><span>${message}</span>`;
-            container.appendChild(toast);
-
-            requestAnimationFrame(() => {
-                toast.classList.remove('opacity-0', 'translate-y-2');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-    </script>
+      vp.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.map-building')) return;
+        dragging = true;
+        startX = e.clientX - mapPan.x;
+        startY = e.clientY - mapPan.y;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        mapPan.x = e.clientX - startX;
+        mapPan.y = e.clientY - startY;
+        applyMapTransform();
+      });
+      window.addEventListener('mouseup', () => { dragging = false; });
+    }
+  </script>
 </body>
 </html>
